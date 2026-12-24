@@ -1,6 +1,6 @@
 import { screen } from 'expo-router/testing-library';
 
-import { openApp, press, setUpPhone, user } from '@/testing/phone';
+import { openApp, pickPlace, press, setUpPhone, user } from '@/testing/phone';
 import { serve, visualCrossingDays } from '@/testing/weatherServers';
 
 jest.mock('expo-sqlite', () => jest.requireActual('@/testing/phoneSqlite'));
@@ -14,7 +14,7 @@ async function createRomeTrip(startDay: string, nights: number) {
   await press(startDay);
   await press('Save');
   await press('Add a stay');
-  await press(/^Rome/);
+  await pickPlace('Rome');
   await user.clear(screen.getByLabelText('Nights'));
   await user.type(screen.getByLabelText('Nights'), String(nights));
   await press('Add stay');

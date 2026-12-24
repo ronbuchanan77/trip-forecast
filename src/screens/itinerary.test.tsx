@@ -1,6 +1,6 @@
 import { fireEvent, screen, testRouter } from 'expo-router/testing-library';
 
-import { openApp, press, setUpPhone, user } from '@/testing/phone';
+import { openApp, pickPlace, press, setUpPhone, user } from '@/testing/phone';
 
 jest.mock('expo-sqlite', () => jest.requireActual('@/testing/phoneSqlite'));
 
@@ -17,7 +17,7 @@ async function createTrip(name = 'Italy') {
 
 async function addStay(place: string, nights: number) {
   await press('Add a stay');
-  await press(new RegExp(`^${place}`));
+  await pickPlace(place);
   await user.clear(screen.getByLabelText('Nights'));
   await user.type(screen.getByLabelText('Nights'), String(nights));
   await press('Add stay');
@@ -61,7 +61,7 @@ test('the departure day can be left out', async () => {
   await openApp();
   await createTrip();
   await press('Add a stay');
-  await press(/^Rome/);
+  await pickPlace('Rome');
   await fireEvent(screen.getByRole('switch', { name: 'Add departure day' }), 'valueChange', false);
   await press('Add stay');
 
@@ -72,7 +72,7 @@ test.each(['', '0', '-2', '1.5', '366'])('"%s" is not accepted as a number of ni
   await openApp();
   await createTrip();
   await press('Add a stay');
-  await press(/^Rome/);
+  await pickPlace('Rome');
   await user.clear(screen.getByLabelText('Nights'));
   if (nights) await user.type(screen.getByLabelText('Nights'), nights);
   await press('Add stay');
@@ -87,7 +87,7 @@ test('one day can be edited without changing the others', async () => {
 
   await press('Wednesday, June 2, 2027, Rome');
   await press('Change place');
-  await press(/^Florence/);
+  await pickPlace('Florence');
   await user.type(screen.getByLabelText('Title (optional)'), 'Day trip');
   await user.type(screen.getByLabelText('Notes (optional)'), 'Train at 9:15');
   await press('Save');
@@ -108,7 +108,7 @@ test('a stay added after moving the departure day home leaves that day alone', a
   await addStay('Rome', 1);
   await press('Wednesday, June 2, 2027, Rome');
   await press('Change place');
-  await press(/^London/);
+  await pickPlace('London');
   await press('Save');
 
   await addStay('Paris', 1);
