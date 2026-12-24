@@ -1,6 +1,6 @@
 import { fireEvent, screen, testRouter } from 'expo-router/testing-library';
 
-import { openApp, press, setUpPhone, user } from '@/testing/phone';
+import { answerPrompt, openApp, press, setUpPhone, user } from '@/testing/phone';
 
 jest.mock('expo-sqlite', () => jest.requireActual('@/testing/phoneSqlite'));
 
@@ -119,4 +119,114 @@ test('a stay added after moving the departure day home leaves that day alone', a
     'Thursday, June 3, 2027, Paris',
     'Friday, June 4, 2027, Paris',
   ]);
+});
+
+const romeAndFlorence = [
+  'Tuesday, June 1, 2027, Rome',
+  'Wednesday, June 2, 2027, Rome',
+  'Thursday, June 3, 2027, Florence',
+  'Friday, June 4, 2027, Florence',
+];
+
+/** June 1–4: Rome for 2 nights, then Florence for 1. */
+async function openTripToArrange() {
+  await openApp();
+  await createTrip();
+  await addStay('Rome', 2);
+  await addStay('Florence', 1);
+  await press('Arrange days');
+}
+
+test('inserting a day shows a preview, shifts later days, and can be undone', async () => {
+  await openTripToArrange();
+
+  await press('Add a day after Wednesday, June 2, 2027');
+  expect(screen.getByText('Trip ends Sat, Jun 5 instead of Fri, Jun 4')).toBeOnTheScreen();
+  expect(screen.getByText('Florence: Thu, Jun 3 → Fri, Jun 4')).toBeOnTheScreen();
+  expect(screen.getByText('Florence: Fri, Jun 4 → Sat, Jun 5')).toBeOnTheScreen();
+  await press('Add day');
+  await press('Done arranging');
+
+  expect(dayRows()).toEqual([
+    'Tuesday, June 1, 2027, Rome',
+    'Wednesday, June 2, 2027, Rome',
+    'Thursday, June 3, 2027, Rome',
+    'Friday, June 4, 2027, Florence',
+    'Saturday, June 5, 2027, Florence',
+  ]);
+
+  await press('Undo');
+  expect(dayRows()).toEqual(romeAndFlorence);
+  expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
+});
+
+test('cancelling the preview changes nothing', async () => {
+  await openTripToArrange();
+  await press('Delete Tuesday, June 1, 2027');
+  await press('Cancel');
+  await press('Done arranging');
+  expect(dayRows()).toEqual(romeAndFlorence);
+  expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
+});
+
+test('a day can be added before day 1 without changing the start date', async () => {
+  await openTripToArrange();
+  await press('Add a day before Tuesday, June 1, 2027');
+  await press('Add day');
+  await press('Done arranging');
+  expect(dayRows()).toHaveLength(5);
+  expect(dayRows()[0]).toBe('Tuesday, June 1, 2027, Rome');
+});
+
+test('deleting day 1 moves the other days earlier', async () => {
+  await openTripToArrange();
+  await press('Delete Tuesday, June 1, 2027');
+  expect(screen.getByText('Trip ends Thu, Jun 3 instead of Fri, Jun 4')).toBeOnTheScreen();
+  await press('Delete day');
+  await press('Done arranging');
+  expect(dayRows()).toEqual([
+    'Tuesday, June 1, 2027, Rome',
+    'Wednesday, June 2, 2027, Florence',
+    'Thursday, June 3, 2027, Florence',
+  ]);
+});
+
+test('undo is gone after another edit', async () => {
+  await openTripToArrange();
+  await press('Delete Tuesday, June 1, 2027');
+  await press('Delete day');
+  await press('Done arranging');
+  expect(screen.getByRole('button', { name: 'Undo' })).toBeOnTheScreen();
+
+  await press('Tuesday, June 1, 2027, Rome');
+  await user.type(screen.getByLabelText('Title (optional)'), 'Arrive');
+  await press('Save');
+
+  expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
+});
+
+test('undo is gone after leaving the trip', async () => {
+  await openTripToArrange();
+  await press('Delete Tuesday, June 1, 2027');
+  await press('Delete day');
+  await testRouter.back('/');
+  await press(/^Italy/);
+  expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
+});
+
+test('the only day cannot be deleted; the app offers to delete the trip', async () => {
+  await openApp();
+  await createTrip();
+  await addStay('Rome', 1);
+  await press('Arrange days');
+  await press('Delete Wednesday, June 2, 2027');
+  await press('Delete day');
+
+  await press('Delete Tuesday, June 1, 2027');
+  await answerPrompt('Keep trip');
+  expect(screen.getByRole('button', { name: 'Delete Tuesday, June 1, 2027' })).toBeOnTheScreen();
+
+  await press('Delete Tuesday, June 1, 2027');
+  await answerPrompt('Delete trip');
+  expect(screen.getByText('No trips yet')).toBeOnTheScreen();
 });
