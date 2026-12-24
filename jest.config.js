@@ -16,6 +16,7 @@ module.exports = {
     {
       displayName: 'screens',
       preset: 'jest-expo',
+      setupFiles: ['<rootDir>/src/testing/jestSetup.ts'],
       testMatch: ['<rootDir>/src/screens/**/*.test.tsx'],
     },
   ],
