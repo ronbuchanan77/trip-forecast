@@ -1,6 +1,10 @@
 import type { Location } from '@/itinerary/location';
-import type { SavedForecast, WeatherStore } from '@/storage/weatherStore';
+import type { SavedForecast, SavedTypical, WeatherStore } from '@/storage/weatherStore';
 
+import { type CalendarDate } from '@/itinerary/calendarDate';
+import { fetchTypical } from '@/typical/typical';
+
+import { todayAt } from './availability';
 import { fetchForecast } from './fetchForecast';
 import type { GetJson, Provider } from './source';
 
@@ -14,6 +18,10 @@ export interface WeatherService {
   view(locationId: number): ForecastView;
   /** Fetches and saves a new forecast. Never throws: failures appear in the view's status. */
   refresh(location: Location): Promise<void>;
+  /** Averages of past years, by date. The same object until something changes. */
+  typical(locationId: number): SavedTypical;
+  /** Fetches averages for any of these dates that have none saved. Never throws. */
+  loadTypical(location: Location, dates: CalendarDate[]): Promise<void>;
   subscribe(listener: () => void): () => void;
 }
 
@@ -26,6 +34,7 @@ interface Dependencies {
 
 export function createWeatherService({ store, providers, getJson, now }: Dependencies): WeatherService {
   const running = new Map<number, Promise<void>>();
+  const loadingTypical = new Set<number>();
   const statuses = new Map<number, ForecastView['status']>();
   const views = new Map<number, { saved: SavedForecast; view: ForecastView }>();
   const listeners = new Set<() => void>();
@@ -62,6 +71,21 @@ export function createWeatherService({ store, providers, getJson, now }: Depende
       statuses.set(location.id, 'loading');
       announce();
       return refreshing;
+    },
+    typical: store.typical,
+    async loadTypical(location, dates) {
+      const missing = dates.filter((date) => !store.typical(location.id)[date]);
+      if (missing.length === 0 || loadingTypical.has(location.id)) return;
+      loadingTypical.add(location.id);
+      try {
+        const today = todayAt(location.timeZone, new Date(now()));
+        store.saveTypical(location.id, await fetchTypical(location, missing, today, getJson));
+        announce();
+      } catch {
+        // Optional extra: the day still says that there is no forecast yet.
+      } finally {
+        loadingTypical.delete(location.id);
+      }
     },
     subscribe(listener) {
       listeners.add(listener);

@@ -124,7 +124,7 @@ Forecasts are saved by **location and date**, not by day. After a shift, a day c
 ## 5. Refresh and offline
 
 - **Automatic:** when the app opens, returns to the foreground, or a trip is opened, fetch any location whose data is over 3 hours old. Skip past days, and do not request forecasts beyond the horizon.
-- **Typical weather:** fetched once per location and date, then kept for a year. Pull-down fetches it only if it is missing.
+- **Typical weather:** fetched once per location and date, then kept. Pull-down fetches it only if it is missing.
 - **After an edit:** fetch any location and date that has no saved forecast.
 - **Pull down:** always fetches. On the trip list it covers all current and upcoming trips; on a trip, that trip; on a day, that location.
 - One request per provider covers all dates for a location. Identical requests in progress are shared.
@@ -157,7 +157,7 @@ Trip       id, name, startDate
 Day        id, tripId, position, locationId, title?, notes?
 Location   id, name, region?, country, latitude, longitude, timeZone
 Forecast   locationId, date, daily values, hourly values, fetchedAt
-Typical    locationId, monthDay, high, low, rainShare, firstYear, lastYear, fetchedAt
+Typical    locationId, date, high, low, rainShare, firstYear, lastYear
 Settings   units
 ```
 
