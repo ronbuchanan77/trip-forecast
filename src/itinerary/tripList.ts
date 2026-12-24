@@ -1,5 +1,6 @@
 import { type CalendarDate, daysBetween } from './calendarDate';
 import type { Trip } from './trip';
+import { endDate } from './tripDates';
 
 export interface TripListEntry {
   trip: Trip;
@@ -16,23 +17,24 @@ export interface TripList {
   past: TripListEntry[];
 }
 
-// Until trips have days, a trip lasts one day: its start date.
 export function arrangeTrips(trips: Trip[], today: CalendarDate): TripList {
-  const soonestFirst = [...trips].sort((a, b) => a.startDate.localeCompare(b.startDate));
+  const isPast = (trip: Trip) => endDate(trip) < today;
   return {
-    upcoming: soonestFirst
-      .filter((trip) => trip.startDate >= today)
-      .map((trip) => ({ trip, countdown: countdownTo(trip.startDate, today) })),
-    past: soonestFirst
-      .filter((trip) => trip.startDate < today)
-      .reverse()
+    upcoming: trips
+      .filter((trip) => !isPast(trip))
+      .sort((a, b) => a.startDate.localeCompare(b.startDate))
+      .map((trip) => ({ trip, countdown: countdown(trip, today) })),
+    past: trips
+      .filter(isPast)
+      .sort((a, b) => endDate(b).localeCompare(endDate(a)))
       .map((trip) => ({ trip })),
   };
 }
 
-function countdownTo(startDate: CalendarDate, today: CalendarDate): string {
-  const days = daysBetween(today, startDate);
-  if (days === 0) return 'Starts today';
-  if (days === 1) return 'Tomorrow';
-  return `In ${days} days`;
+function countdown({ startDate, days }: Trip, today: CalendarDate): string {
+  const daysAway = daysBetween(today, startDate);
+  if (daysAway < 0) return `Day ${1 - daysAway} of ${days.length}`;
+  if (daysAway === 0) return 'Starts today';
+  if (daysAway === 1) return 'Tomorrow';
+  return `In ${daysAway} days`;
 }

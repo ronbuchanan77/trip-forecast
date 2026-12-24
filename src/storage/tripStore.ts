@@ -1,4 +1,5 @@
-import type { Trip } from '@/itinerary/trip';
+import type { Location, Place } from '@/itinerary/location';
+import type { Day, DayDraft, Trip } from '@/itinerary/trip';
 
 import { migrate } from './migrate';
 import type { SqlDatabase } from './sqlDatabase';
@@ -9,13 +10,38 @@ const MIGRATIONS = [
     name TEXT NOT NULL,
     startDate TEXT NOT NULL
   )`,
+  `CREATE TABLE location (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    region TEXT,
+    country TEXT NOT NULL,
+    latitude REAL NOT NULL,
+    longitude REAL NOT NULL,
+    timeZone TEXT NOT NULL,
+    UNIQUE (name, latitude, longitude)
+  );
+  CREATE TABLE day (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    tripId INTEGER NOT NULL REFERENCES trip (id),
+    position INTEGER NOT NULL,
+    locationId INTEGER NOT NULL REFERENCES location (id),
+    title TEXT NOT NULL,
+    notes TEXT NOT NULL,
+    isDeparture INTEGER NOT NULL,
+    UNIQUE (tripId, position)
+  )`,
 ];
 
 export interface TripStore {
-  /** Every trip. Returns the same array until something changes. */
+  /** Every trip, with its days in order. Returns the same array until something changes. */
   trips(): Trip[];
-  createTrip(details: Omit<Trip, 'id'>): Trip;
+  createTrip(details: Omit<Trip, 'id' | 'days'>): Trip;
   renameTrip(id: number, name: string): void;
+  /**
+   * Replaces a trip's start date and days in one step. Days that already have an id keep it,
+   * and places not saved before are saved.
+   */
+  saveItinerary(tripId: number, itinerary: { startDate: string; days: DayDraft[] }): void;
   deleteTrip(id: number): void;
   /** Calls the listener after each change. Returns a function that stops it. */
   subscribe(listener: () => void): () => void;
@@ -25,31 +51,115 @@ export function openTripStore(db: SqlDatabase): TripStore {
   migrate(db, MIGRATIONS);
 
   const listeners = new Set<() => void>();
-  const readTrips = () =>
-    db.getAllSync<Trip>('SELECT id, name, startDate FROM trip ORDER BY id', []);
-  let trips = readTrips();
+  let trips = readTrips(db);
 
-  function write(sql: string, params: (string | number)[]) {
-    const result = db.runSync(sql, params);
-    trips = readTrips();
+  /** Makes all of a change or none of it, then tells subscribers. */
+  function change<T>(work: () => T): T {
+    db.execSync('BEGIN');
+    let result: T;
+    try {
+      result = work();
+      db.execSync('COMMIT');
+    } catch (error) {
+      db.execSync('ROLLBACK');
+      throw error;
+    }
+    trips = readTrips(db);
     listeners.forEach((listener) => listener());
     return result;
   }
 
   return {
     trips: () => trips,
-    createTrip: (details) => {
-      const { lastInsertRowId } = write('INSERT INTO trip (name, startDate) VALUES (?, ?)', [
-        details.name,
-        details.startDate,
-      ]);
-      return { id: lastInsertRowId, ...details };
-    },
-    renameTrip: (id, name) => void write('UPDATE trip SET name = ? WHERE id = ?', [name, id]),
-    deleteTrip: (id) => void write('DELETE FROM trip WHERE id = ?', [id]),
+    createTrip: ({ name, startDate }) =>
+      change(() => {
+        const { lastInsertRowId } = db.runSync('INSERT INTO trip (name, startDate) VALUES (?, ?)', [
+          name,
+          startDate,
+        ]);
+        return { id: lastInsertRowId, name, startDate, days: [] };
+      }),
+    renameTrip: (id, name) =>
+      void change(() => db.runSync('UPDATE trip SET name = ? WHERE id = ?', [name, id])),
+    saveItinerary: (tripId, { startDate, days }) =>
+      change(() => {
+        db.runSync('UPDATE trip SET startDate = ? WHERE id = ?', [startDate, tripId]);
+        db.runSync('DELETE FROM day WHERE tripId = ?', [tripId]);
+        days.forEach((day, position) => {
+          db.runSync(
+            `INSERT INTO day (id, tripId, position, locationId, title, notes, isDeparture)
+             VALUES (?, ?, ?, ?, ?, ?, ?)`,
+            [
+              day.id ?? null,
+              tripId,
+              position,
+              locationId(db, day.location),
+              day.title,
+              day.notes,
+              day.isDeparture ? 1 : 0,
+            ],
+          );
+        });
+      }),
+    deleteTrip: (id) =>
+      change(() => {
+        db.runSync('DELETE FROM day WHERE tripId = ?', [id]);
+        db.runSync('DELETE FROM trip WHERE id = ?', [id]);
+      }),
     subscribe: (listener) => {
       listeners.add(listener);
       return () => void listeners.delete(listener);
     },
   };
+}
+
+type DayRecord = Omit<Day, 'location' | 'isDeparture'> & {
+  tripId: number;
+  locationId: number;
+  isDeparture: number;
+};
+
+function readTrips(db: SqlDatabase): Trip[] {
+  const locations = new Map(
+    db
+      .getAllSync<Location>(
+        'SELECT id, name, region, country, latitude, longitude, timeZone FROM location',
+        [],
+      )
+      .map((location) => [location.id, location]),
+  );
+  const days = db.getAllSync<DayRecord>(
+    'SELECT id, tripId, locationId, title, notes, isDeparture FROM day ORDER BY position',
+    [],
+  );
+  return db
+    .getAllSync<Omit<Trip, 'days'>>('SELECT id, name, startDate FROM trip ORDER BY id', [])
+    .map((trip) => ({
+      ...trip,
+      days: days
+        .filter(({ tripId }) => tripId === trip.id)
+        .map(({ id, locationId, title, notes, isDeparture }) => ({
+          id,
+          location: locations.get(locationId)!,
+          title,
+          notes,
+          isDeparture: isDeparture === 1,
+        })),
+    }));
+}
+
+/** The id of a place, saving it first if it is new. */
+function locationId(db: SqlDatabase, place: Location | Place): number {
+  if ('id' in place) return place.id;
+  const { name, region, country, latitude, longitude, timeZone } = place;
+  const [saved] = db.getAllSync<{ id: number }>(
+    'SELECT id FROM location WHERE name = ? AND latitude = ? AND longitude = ?',
+    [name, latitude, longitude],
+  );
+  if (saved) return saved.id;
+  return db.runSync(
+    `INSERT INTO location (name, region, country, latitude, longitude, timeZone)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+    [name, region, country, latitude, longitude, timeZone],
+  ).lastInsertRowId;
 }

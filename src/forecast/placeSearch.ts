@@ -38,8 +38,3 @@ export async function searchPlaces(text: string, getJson: GetJson): Promise<Plac
       : [],
   );
 }
-
-/** "Springfield, Missouri, United States" */
-export function placeLabel({ name, region, country }: Place): string {
-  return [name, region, country].filter(Boolean).join(', ');
-}
