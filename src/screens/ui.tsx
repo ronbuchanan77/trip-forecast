@@ -14,9 +14,10 @@ interface ButtonProps {
   label?: string;
   onPress: () => void;
   kind?: 'primary' | 'plain' | 'danger';
+  disabled?: boolean;
 }
 
-export function Button({ title, label, onPress, kind = 'primary' }: ButtonProps) {
+export function Button({ title, label, onPress, kind = 'primary', disabled = false }: ButtonProps) {
   const { colors } = useTheme();
   const primary = kind === 'primary';
   const textColor = primary ? '#fff' : kind === 'danger' ? colors.notification : colors.primary;
@@ -24,10 +25,12 @@ export function Button({ title, label, onPress, kind = 'primary' }: ButtonProps)
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label ?? title}
+      disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
         primary && styles.primary,
+        disabled && styles.disabled,
         pressed && styles.pressed,
       ]}
     >
@@ -77,6 +80,7 @@ const styles = StyleSheet.create({
   },
   card: { padding: 16, gap: 4, borderWidth: 1, borderRadius: 14 },
   primary: { backgroundColor: '#0060df' },
+  disabled: { opacity: 0.35 },
   pressed: { opacity: 0.6 },
   buttonText: { fontSize: 17, fontWeight: '600' },
 });

@@ -23,6 +23,13 @@ export function useForecast(location: Location, date: CalendarDate): DayForecast
   return state.kind === 'unavailable' && view.status === 'loading' ? { kind: 'loading' } : state;
 }
 
+/** The saved hourly forecast for one day, in time order. */
+export function useHours(location: Location, date: CalendarDate) {
+  const service = useWeatherService();
+  const view = useSyncExternalStore(service.subscribe, () => service.view(location.id));
+  return view.days[date]?.hours ?? [];
+}
+
 /** Fetches forecasts for the stops that should have one but have none saved. */
 export function useLoadForecasts(stops: Stop[]) {
   const service = useWeatherService();

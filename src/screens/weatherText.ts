@@ -23,3 +23,28 @@ export function temperature(celsius: number | null): string {
 export function percent(value: number | null): string {
   return value === null ? MISSING : `${Math.round(value)}%`;
 }
+
+/** "10 mph" from km/h. */
+export function windSpeed(kilometresPerHour: number | null): string {
+  return kilometresPerHour === null ? MISSING : `${Math.round(kilometresPerHour / 1.609344)} mph`;
+}
+
+/** "0.2 in" from millimetres. */
+export function rainfall(millimetres: number | null): string {
+  if (millimetres === null) return MISSING;
+  const inches = millimetres / 25.4;
+  if (inches === 0) return '0 in';
+  return inches < 0.05 ? 'Under 0.1 in' : `${inches.toFixed(1)} in`;
+}
+
+export function wholeNumber(value: number | null): string {
+  return value === null ? MISSING : String(Math.round(value));
+}
+
+/** "3 PM" from a local time such as "2027-05-20T15:00". Minutes appear only when there are some. */
+export function clockTime(localTime: string | null): string {
+  if (localTime === null) return MISSING;
+  const [hour, minute] = localTime.slice(11, 16).split(':').map(Number);
+  const minutes = minute === 0 ? '' : `:${String(minute).padStart(2, '0')}`;
+  return `${hour % 12 || 12}${minutes} ${hour < 12 ? 'AM' : 'PM'}`;
+}

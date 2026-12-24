@@ -86,11 +86,13 @@ test('one day can be edited without changing the others', async () => {
   await addStay('Rome', 2);
 
   await press('Wednesday, June 2, 2027, Rome');
+  await press('Edit day');
   await press('Change place');
   await pickPlace('Florence');
   await user.type(screen.getByLabelText('Title (optional)'), 'Day trip');
   await user.type(screen.getByLabelText('Notes (optional)'), 'Train at 9:15');
   await press('Save');
+  await testRouter.back('/trip/1');
 
   expect(dayRows()).toEqual([
     'Tuesday, June 1, 2027, Rome',
@@ -99,6 +101,7 @@ test('one day can be edited without changing the others', async () => {
   ]);
 
   await press(/^Wednesday, June 2/);
+  await press('Edit day');
   expect(screen.getByLabelText('Notes (optional)')).toHaveDisplayValue('Train at 9:15');
 });
 
@@ -107,9 +110,11 @@ test('a stay added after moving the departure day home leaves that day alone', a
   await createTrip();
   await addStay('Rome', 1);
   await press('Wednesday, June 2, 2027, Rome');
+  await press('Edit day');
   await press('Change place');
   await pickPlace('London');
   await press('Save');
+  await testRouter.back('/trip/1');
 
   await addStay('Paris', 1);
 
@@ -199,8 +204,10 @@ test('undo is gone after another edit', async () => {
   expect(screen.getByRole('button', { name: 'Undo' })).toBeOnTheScreen();
 
   await press('Tuesday, June 1, 2027, Rome');
+  await press('Edit day');
   await user.type(screen.getByLabelText('Title (optional)'), 'Arrive');
   await press('Save');
+  await testRouter.back('/trip/1');
 
   expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
 });
