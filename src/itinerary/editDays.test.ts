@@ -1,5 +1,13 @@
 import type { CalendarDate } from './calendarDate';
-import { deleteDay, insertDayAfter, insertDayBeforeFirst, previewChange } from './editDays';
+import {
+  changeStartDate,
+  deleteDay,
+  dropPosition,
+  insertDayAfter,
+  insertDayBeforeFirst,
+  moveDay,
+  previewChange,
+} from './editDays';
 import type { Day } from './trip';
 
 const day = (id: number, name: string, title = ''): Day => ({
@@ -90,4 +98,49 @@ test('the preview of deleting day 1 shows every other day moving earlier', () =>
     'Florence 2027-06-04 > 2027-06-03',
     'Venice 2027-06-05 > 2027-06-04',
   ]);
+});
+
+test.each([
+  ['a middle day later', 1, 3, [1, 3, 4, 2, 5]],
+  ['the first day to last', 0, 4, [2, 3, 4, 5, 1]],
+  ['the last day to first', 4, 0, [5, 1, 2, 3, 4]],
+])('moving %s reorders the days and keeps the start date', (_, from, to, order) => {
+  const before = trip();
+  const result = moveDay(before, from, to);
+  expect(result.days.map(({ id }) => id)).toEqual(order);
+  expect(result.startDate).toBe('2027-06-01');
+  expect(result.days[to]).toEqual(before.days[from]); // place, title and notes move with it
+});
+
+test.each([
+  ['2027-12-30', '2028-01-03'],
+  ['2028-02-26', '2028-03-01'],
+  ['2027-02-26', '2027-03-02'],
+])('moving the trip to start %s moves its end to %s', (startDate, end) => {
+  const result = changeStartDate(trip(), startDate);
+  expect(previewChange(trip(), result).newEnd).toBe(end);
+  expect(result.days).toEqual(trip().days);
+});
+
+test.each([
+  // Five rows, 100 tall each, spaced so that rows start every 110.
+  ['a nudge stays put', 1, 40, 1],
+  ['past half of the next row moves down one', 1, 70, 2],
+  ['up past half moves up one', 1, -70, 0],
+  ['far down stops at the last row', 1, 5000, 4],
+  ['far up stops at the first row', 3, -5000, 0],
+])('dragging: %s', (_, from, distance, to) => {
+  const rows = [0, 110, 220, 330, 440].map((top) => ({ top, height: 100 }));
+  expect(dropPosition(rows, from, distance)).toBe(to);
+});
+
+test('dragging works with rows of different heights', () => {
+  const rows = [
+    { top: 0, height: 60 },
+    { top: 70, height: 200 },
+    { top: 280, height: 60 },
+  ];
+  expect(dropPosition(rows, 0, 90)).toBe(0);
+  expect(dropPosition(rows, 0, 160)).toBe(1);
+  expect(dropPosition(rows, 0, 290)).toBe(2);
 });
