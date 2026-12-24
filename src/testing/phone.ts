@@ -52,3 +52,9 @@ export async function answerPrompt(button: string) {
   const buttons = jest.mocked(Alert.alert).mock.lastCall?.[2];
   await act(async () => buttons?.find(({ text }) => text === button)?.onPress?.());
 }
+
+/** Finds a place by name in the place search and chooses it. */
+export async function pickPlace(name: string) {
+  await user.type(screen.getByLabelText('Search for a place'), name);
+  await user.press(await screen.findByRole('button', { name: new RegExp(`^${name}`) }));
+}

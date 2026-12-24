@@ -1,3 +1,5 @@
+import { SAMPLE_PLACES } from './samplePlaces';
+
 /** Stand-ins for the weather services, at the network boundary. */
 
 type Reply = (url: URL) => unknown;
@@ -16,8 +18,22 @@ const HOSTS: Record<keyof Servers, string> = {
   placeSearch: 'geocoding-api.open-meteo.com',
 };
 
-/** Answers requests with these servers. Any server left out is unreachable. */
-export function serve(servers: Servers) {
+/** Finds the sample places by the start of their name. */
+const samplePlaceSearch: Reply = (url) => {
+  const typed = url.searchParams.get('name')!.toLowerCase();
+  return {
+    results: SAMPLE_PLACES.filter(({ name }) => name.toLowerCase().startsWith(typed)).map(
+      ({ region, timeZone, ...place }) => ({ ...place, admin1: region, timezone: timeZone }),
+    ),
+  };
+};
+
+/**
+ * Answers requests with these servers. Any server left out is unreachable, except place
+ * search, which knows the sample places unless it is replaced or set to undefined.
+ */
+export function serve(given: Servers) {
+  const servers: Servers = { placeSearch: samplePlaceSearch, ...given };
   const requests: URL[] = [];
   jest.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
     const url = new URL(String(input));

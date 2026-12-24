@@ -1,7 +1,7 @@
 import type { Place } from '@/itinerary/location';
 
 /** Stand-ins until the user can search for any place. */
-export const BUILT_IN_PLACES: Place[] = [
+export const SAMPLE_PLACES: Place[] = [
   place('Rome', 'Lazio', 'Italy', 41.89193, 12.51133, 'Europe/Rome'),
   place('Florence', 'Tuscany', 'Italy', 43.77925, 11.24626, 'Europe/Rome'),
   place('Paris', 'Île-de-France', 'France', 48.85341, 2.3488, 'Europe/Paris'),
