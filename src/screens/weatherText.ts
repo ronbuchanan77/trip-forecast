@@ -48,3 +48,11 @@ export function clockTime(localTime: string | null): string {
   const minutes = minute === 0 ? '' : `:${String(minute).padStart(2, '0')}`;
   return `${hour % 12 || 12}${minutes} ${hour < 12 ? 'AM' : 'PM'}`;
 }
+
+/** "Rain on about 3 in 10 days" from a share of days, 0–1. */
+export function rainyDays(share: number): string {
+  const inTen = Math.round(share * 10);
+  if (inTen === 0) return 'Rain on fewer than 1 in 10 days';
+  if (inTen === 10) return 'Rain on almost every day';
+  return `Rain on about ${inTen} in 10 days`;
+}

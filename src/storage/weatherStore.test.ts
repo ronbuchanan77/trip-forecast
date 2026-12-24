@@ -39,3 +39,14 @@ test('subscribers hear about new forecasts, and nothing changes in between', () 
   expect(listener).toHaveBeenCalledTimes(1);
   expect(store.forecast(ROME)).not.toBe(before);
 });
+
+test('typical weather is kept apart from forecasts and survives a restart', () => {
+  const db = openNodeDatabase(':memory:');
+  const typical = { high: 28, low: 17, rainShare: 0.2, firstYear: 2017, lastYear: 2026 };
+  openWeatherStore(db).saveTypical(ROME, { '2027-06-18': typical });
+
+  const reopened = openWeatherStore(db);
+  expect(reopened.typical(ROME)).toEqual({ '2027-06-18': typical });
+  expect(reopened.typical(FLORENCE)).toEqual({});
+  expect(reopened.forecast(ROME)).toEqual({ days: {}, fetchedAt: null });
+});

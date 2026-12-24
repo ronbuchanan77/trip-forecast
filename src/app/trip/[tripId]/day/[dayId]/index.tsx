@@ -55,6 +55,11 @@ function DayDetail({ trip, position }: { trip: Trip; position: number }) {
           {day.title !== '' && <AppText style={styles.title}>{day.title}</AppText>}
         </View>
         <ForecastSummary forecast={forecast} />
+        {forecast.kind === 'tooEarly' && forecast.typical && (
+          <AppText>
+            {`Not a forecast. Average for this time of year, based on ${forecast.typical.firstYear}–${forecast.typical.lastYear}.`}
+          </AppText>
+        )}
         {weather && <DayFacts weather={weather} />}
         {day.notes !== '' && (
           <View>
