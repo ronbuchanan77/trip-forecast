@@ -24,7 +24,7 @@ test('every source counts equally, whichever provider it came from', async () =>
     { a: working(source({ '2027-06-01': 20 }), source({ '2027-06-01': 22 })), b: working(source({ '2027-06-01': 30 })) },
     noServer,
   );
-  expect(days['2027-06-01'].weather.high).toBe(22);
+  expect(days!['2027-06-01'].weather.high).toBe(22);
 });
 
 test('each date uses only the sources that reach it', async () => {
@@ -33,8 +33,8 @@ test('each date uses only the sources that reach it', async () => {
     { a: working(source({ '2027-06-01': 20, '2027-06-02': 21 })), b: working(source({ '2027-06-01': 30 })) },
     noServer,
   );
-  expect(days['2027-06-01'].weather.high).toBe(25);
-  expect(days['2027-06-02'].weather.high).toBe(21);
+  expect(days!['2027-06-01'].weather.high).toBe(25);
+  expect(days!['2027-06-02'].weather.high).toBe(21);
 });
 
 test('hours are blended and listed in order under their own date', async () => {
@@ -46,7 +46,7 @@ test('hours are blended and listed in order under their own date', async () => {
     },
     noServer,
   );
-  expect(days['2027-06-01'].hours.map(({ time, weather }) => [time, weather.temperature])).toEqual([
+  expect(days!['2027-06-01'].hours.map(({ time, weather }) => [time, weather.temperature])).toEqual([
     ['2027-06-01T09:00', 12],
     ['2027-06-01T10:00', 12],
   ]);
@@ -58,11 +58,14 @@ test('if one provider fails, the rest still make a forecast, and the result says
     { a: broken, b: working(source({ '2027-06-01': 20 })) },
     noServer,
   );
-  expect(forecast.days['2027-06-01'].weather.high).toBe(20);
+  expect(forecast.days!['2027-06-01'].weather.high).toBe(20);
   expect(forecast.providers).toEqual({ a: 'failed', b: 'ok' });
 });
 
-test('if every provider fails, there is no result to save', async () => {
-  await expect(fetchForecast(place, { a: broken, b: broken }, noServer)).rejects.toThrow();
-  await expect(fetchForecast(place, { a: working() }, noServer)).rejects.toThrow();
+test('if every provider fails, there is no forecast to save', async () => {
+  expect(await fetchForecast(place, { a: broken, b: broken }, noServer)).toEqual({
+    days: null,
+    providers: { a: 'failed', b: 'failed' },
+  });
+  expect((await fetchForecast(place, { a: working() }, noServer)).days).toBeNull();
 });

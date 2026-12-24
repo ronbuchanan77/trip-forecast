@@ -10,12 +10,15 @@ export interface DayForecast {
   hours: { time: string; weather: HourWeather }[];
 }
 
+export type ProviderOutcome = 'ok' | 'failed';
+
 export interface Forecast {
-  days: Record<CalendarDate, DayForecast>;
-  providers: Record<string, 'ok' | 'failed'>;
+  /** Null when no provider returned a forecast. */
+  days: Record<CalendarDate, DayForecast> | null;
+  providers: Record<string, ProviderOutcome>;
 }
 
-/** Asks every provider at once and blends what comes back. Throws only if nothing does. */
+/** Asks every provider at once and blends what comes back. Never throws. */
 export async function fetchForecast(
   place: ForecastPlace,
   providers: Record<string, Provider>,
@@ -26,22 +29,23 @@ export async function fetchForecast(
   const replies = results.map((result) => (result.status === 'fulfilled' ? result.value : []));
   const sources = replies.flat();
 
-  const days: Forecast['days'] = {};
+  const days: Record<CalendarDate, DayForecast> = {};
   for (const [date, readings] of groupByKey(sources.map((source) => source.days))) {
     days[date] = { weather: blendDays(readings), hours: [] };
   }
-  if (Object.keys(days).length === 0) throw new Error('No provider returned a forecast');
+  const providerOutcomes = Object.fromEntries(
+    names.map((name, index): [string, ProviderOutcome] => [
+      name,
+      replies[index].length > 0 ? 'ok' : 'failed',
+    ]),
+  );
+  if (Object.keys(days).length === 0) return { days: null, providers: providerOutcomes };
 
   for (const [time, readings] of groupByKey(sources.map((source) => source.hours))) {
     days[time.slice(0, 10)]?.hours.push({ time, weather: blendHours(readings) });
   }
 
-  return {
-    days,
-    providers: Object.fromEntries(
-      names.map((name, index) => [name, replies[index].length > 0 ? 'ok' : 'failed']),
-    ),
-  };
+  return { days, providers: providerOutcomes };
 }
 
 /** Collects the readings that share a date or time, in time order. */

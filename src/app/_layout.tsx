@@ -3,6 +3,7 @@ import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router/react-naviga
 import { useColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { SettingsProvider } from '@/storage/SettingsProvider';
 import { TripStoreProvider } from '@/storage/TripStoreProvider';
 import { WeatherProvider } from '@/storage/WeatherProvider';
 
@@ -11,11 +12,13 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={dark ? DarkTheme : DefaultTheme}>
       <TripStoreProvider>
-        <WeatherProvider>
-          <GestureHandlerRootView>
-            <Stack />
-          </GestureHandlerRootView>
-        </WeatherProvider>
+        <SettingsProvider>
+          <WeatherProvider>
+            <GestureHandlerRootView>
+              <Stack />
+            </GestureHandlerRootView>
+          </WeatherProvider>
+        </SettingsProvider>
       </TripStoreProvider>
     </ThemeProvider>
   );

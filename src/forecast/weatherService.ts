@@ -5,7 +5,7 @@ import { type CalendarDate } from '@/itinerary/calendarDate';
 import { fetchTypical } from '@/typical/typical';
 
 import { todayAt } from './availability';
-import { fetchForecast } from './fetchForecast';
+import { fetchForecast, type ProviderOutcome } from './fetchForecast';
 import type { GetJson, Provider } from './source';
 
 export interface ForecastView extends SavedForecast {
@@ -13,11 +13,18 @@ export interface ForecastView extends SavedForecast {
   status: 'idle' | 'loading' | 'failed';
 }
 
+export interface ProviderResult {
+  outcome: ProviderOutcome;
+  at: number;
+}
+
 export interface WeatherService {
   /** Everything known about a location's forecast. The same object until something changes. */
   view(locationId: number): ForecastView;
   /** Fetches and saves a new forecast. Never throws: failures appear in the view's status. */
   refresh(location: Location): Promise<void>;
+  /** How each provider did last time it was asked, since the app was opened. */
+  providerResults(): Record<string, ProviderResult>;
   /** Averages of past years, by date. The same object until something changes. */
   typical(locationId: number): SavedTypical;
   /** Fetches averages for any of these dates that have none saved. Never throws. */
@@ -37,14 +44,21 @@ export function createWeatherService({ store, providers, getJson, now }: Depende
   const loadingTypical = new Set<number>();
   const statuses = new Map<number, ForecastView['status']>();
   const views = new Map<number, { saved: SavedForecast; view: ForecastView }>();
+  let results: Record<string, ProviderResult> = {};
   const listeners = new Set<() => void>();
   const announce = () => listeners.forEach((listener) => listener());
 
   async function fetchAndSave(location: Location) {
     try {
-      const { days } = await fetchForecast(location, providers, getJson);
-      statuses.set(location.id, 'idle');
-      store.save(location.id, days, now());
+      const forecast = await fetchForecast(location, providers, getJson);
+      results = {
+        ...results,
+        ...Object.fromEntries(
+          Object.entries(forecast.providers).map(([name, outcome]) => [name, { outcome, at: now() }]),
+        ),
+      };
+      statuses.set(location.id, forecast.days ? 'idle' : 'failed');
+      if (forecast.days) store.save(location.id, forecast.days, now());
     } catch {
       statuses.set(location.id, 'failed');
     } finally {
@@ -72,6 +86,7 @@ export function createWeatherService({ store, providers, getJson, now }: Depende
       announce();
       return refreshing;
     },
+    providerResults: () => results,
     typical: store.typical,
     async loadTypical(location, dates) {
       const missing = dates.filter((date) => !store.typical(location.id)[date]);
