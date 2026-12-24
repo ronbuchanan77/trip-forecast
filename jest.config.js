@@ -9,7 +9,7 @@ module.exports = {
       // Trip rules and storage: plain Node, so these stay fast.
       displayName: 'logic',
       testEnvironment: 'node',
-      testMatch: ['<rootDir>/src/{itinerary,storage}/**/*.test.ts'],
+      testMatch: ['<rootDir>/src/{itinerary,storage,forecast,typical}/**/*.test.ts'],
       transform: { '\\.tsx?$': ['babel-jest', { presets: [expoPreset] }] },
       moduleNameMapper: { '^@/(.*)$': '<rootDir>/src/$1' },
     },
