@@ -1,6 +1,6 @@
 # Trip Forecast: Version 1 Spec
 
-A personal iPhone and Android app, from one codebase, that holds trip itineraries and shows the forecast for each day's location. When no forecast exists yet, it says so. It never guesses.
+A personal iPhone and Android app, from one codebase, that holds trip itineraries and shows the forecast for each day's location. When no forecast exists yet, it says so and shows typical past weather instead, clearly labelled as not a forecast. It never guesses.
 
 Items marked **[default]** were not discussed explicitly; they fill gaps in the agreed design and are open to change. Items marked **[verify]** come from memory or search summaries and must be checked before the code relies on them (see section 11).
 
@@ -10,12 +10,13 @@ Items marked **[default]** were not discussed explicitly; they fill gaps in the 
 - Create, edit and delete trips, with one location per day
 - Insert, delete and reorder days, with dates adjusting automatically
 - Blended forecast from several free sources
+- Typical weather, from past years, for days too far ahead to forecast
 - Trip list, trip summary and day detail views
 - Automatic refresh and pull-down refresh
 - Offline viewing and trip editing
 - Export and import of trips as a file
 
-**Not in version 1:** accounts, sync, sharing, multiple locations per day, date-locked days, bookings, historical averages, confidence or source comparison, notifications, severe weather alerts, widgets, calendar import, maps, background refresh, public store release.
+**Not in version 1:** accounts, sync, sharing, multiple locations per day, date-locked days, bookings, confidence or source comparison, notifications, severe weather alerts, widgets, calendar import, maps, background refresh, public store release.
 
 ## 2. Terms
 
@@ -25,6 +26,7 @@ Items marked **[default]** were not discussed explicitly; they fill gaps in the 
 | Day | One position in a trip: a location, optional title and optional notes |
 | Stay | A creation shortcut ("Rome, 4 nights") that adds one day per night. It is not stored. |
 | Source | One weather model from Open-Meteo, or Visual Crossing |
+| Typical weather | Averages of past years' recorded weather for that place and time of year. It is not a forecast. |
 | Horizon | The last date for which any source can return a forecast |
 
 ## 3. Itinerary rules
@@ -67,7 +69,7 @@ Every day must have a location. Search results show city, region and country so 
 
 The app calls both directly; there is no server. Place search uses Open-Meteo's geocoding service. **[verify]**
 
-Visual Crossing may fill dates past its forecast range with historical statistics. The app must **reject any value that is not a true forecast**. **[verify]** how these are flagged.
+Visual Crossing may fill dates past its forecast range with historical statistics. The app must **reject any value that is not a true forecast**, and must not use it as typical weather either, which has its own source below. **[verify]** how these are flagged.
 
 ### Blending
 Each model counts as one source. For each date and hour, use only the sources that returned a value.
@@ -92,19 +94,37 @@ Each model counts as one source. For each date and hour, use only the sources th
 |---|---|---|
 | Forecast | Days 1–10, at least one source has a high and a low | Blended forecast |
 | Early outlook | Day 11 to the horizon, same data test | Forecast labelled "Early outlook – likely to change" |
-| Too early | Past the horizon | "No forecast yet – expected around June 3" |
+| Too early | Past the horizon | "No forecast yet – expected around June 3", plus typical weather |
 | Unavailable | Within the horizon, but no usable or saved data | "Forecast unavailable – pull down to try again" |
 | Past | Date has passed | Last saved forecast labelled "Last forecast", or "No forecast was saved" **[default]** |
 
 - The expected date is `trip date − 15 days`, assuming a 16-day horizon that includes today. **[verify]**
 - A failed request must never appear as "Too early", and "Too early" must never appear as an error.
 
+### Typical weather
+Shown only for "Too early" days. It disappears as soon as a real forecast is available.
+
+- **Source:** Open-Meteo's historical weather service, free and without a key. **[verify]**
+- **Calculation [default]:** use the last 10 complete years, taking the same calendar date plus 3 days either side (about 70 days of records). February 29 uses February 28 in other years.
+  - High and low: average of the recorded highs and lows
+  - Rain: share of those days with at least 1 mm, shown as "Rain on about 3 in 10 days"
+- **Never mixed:** it is never blended with a forecast, and never fills in for a missing or failed one.
+- If it cannot be loaded, show the "No forecast yet" message alone.
+
+**Making it obvious.** Every place that shows typical weather must:
+- Say **"Typical"** next to the numbers, in words: "Typical: 75° / 58°"
+- Use a separate style, with a dashed outline and muted colours, and **no sun, cloud or rain icon**
+- Keep "No forecast yet – expected around June 3" visible beside it, except in the small trip-list strip, which shows "Typical" only
+
+Day detail adds: "Not a forecast. Average for this time of year, based on 2016–2025", using the actual years. It shows no hourly values. Screen readers say "Typical weather, not a forecast" before the numbers.
+
 ### Saved forecasts
 Forecasts are saved by **location and date**, not by day. After a shift, a day can therefore never show weather belonging to its old date.
 
 ## 5. Refresh and offline
 
-- **Automatic:** when the app opens, returns to the foreground, or a trip is opened, fetch any location whose data is over 3 hours old. Skip past days and days beyond the horizon.
+- **Automatic:** when the app opens, returns to the foreground, or a trip is opened, fetch any location whose data is over 3 hours old. Skip past days, and do not request forecasts beyond the horizon.
+- **Typical weather:** fetched once per location and date, then kept for a year. Pull-down fetches it only if it is missing.
 - **After an edit:** fetch any location and date that has no saved forecast.
 - **Pull down:** always fetches. On the trip list it covers all current and upcoming trips; on a trip, that trip; on a day, that location.
 - One request per source covers all dates for a location. Identical requests in progress are shared.
@@ -136,11 +156,12 @@ Trip       id, name, startDate, createdAt, updatedAt
 Day        id, tripId, position, locationId, title?, notes?
 Location   id, name, region?, country, latitude, longitude, timeZone
 Forecast   locationId, date, daily values, hourly values, fetchedAt
+Typical    locationId, monthDay, high, low, rainShare, firstYear, lastYear, fetchedAt
 Settings   units
 ```
 
 - The Visual Crossing key is kept in the phone's secure storage, never in the database or an export.
-- **Export** writes all trips to a versioned JSON file through the share sheet. Forecasts are not included.
+- **Export** writes all trips to a versioned JSON file through the share sheet. Forecasts and typical weather are not included.
 - **Import** checks the whole file first, then adds its trips as new copies. It never overwrites, and an invalid file changes nothing. **[default]**
 
 **Privacy:** no analytics. Weather providers receive coordinates and dates, and the search service receives typed place names. Trip names, titles and notes never leave the phone unless exported.
@@ -154,6 +175,7 @@ React Native with Expo and TypeScript in strict mode; Expo Router for navigation
 | `itinerary` | Pure functions for dates, insert, delete, reorder, preview |
 | `forecast/providers` | One adapter per provider, converting responses to a shared metric format |
 | `forecast/blend` | Pure functions for blending |
+| `typical` | Fetches past weather and calculates averages; kept separate from `forecast` |
 | `forecast/availability` | Decides which state in section 4 applies |
 | `forecast/refresh` | Staleness, fetching, partial failures, saving |
 | `storage` | Database, migrations, export and import |
@@ -172,8 +194,8 @@ The clock and network are passed in, so tests can control them.
 **Forecast**
 
 5. Highs of 70, 72 and 90 blend to 72. Rain chances of 20%, 40% and 60% blend to 40%.
-6. A day beyond the horizon shows "No forecast yet" with the correct expected date and no weather numbers.
-7. Statistical values from Visual Crossing never reach the screen.
+6. A day beyond the horizon shows "No forecast yet" with the correct expected date, and any numbers shown are labelled "Typical" with no weather icon.
+7. Statistical values from Visual Crossing never reach the screen, and typical weather never enters a blend.
 8. Day 10 has no early-outlook label; day 11 does.
 9. After a shift, a day shows the forecast for its new date, or none.
 10. "Today" is correct when the phone and destination are on different dates.
@@ -189,13 +211,20 @@ The clock and network are passed in, so tests can control them.
 14. Export then import reproduces every trip. A damaged file changes nothing.
 15. The Visual Crossing key does not appear in an export.
 
-Items 1–12, 14 and 15 are automated. Item 13 and the main flows are also checked on a real iPhone and Android phone.
+**Typical weather**
+
+16. Known past records produce the correct average high, low and rain share, including around January 1 and February 29.
+17. When a day comes within the horizon and a forecast arrives, typical weather is replaced by it.
+18. If a forecast request fails within the horizon, the day shows "Forecast unavailable", not typical weather.
+19. If typical weather cannot be loaded, the "No forecast yet" message still appears.
+
+All items except 13 are automated. Item 13 and the main flows are also checked on a real iPhone and Android phone.
 
 ## 10. Build order
 
 1. **Checks:** resolve section 11 and save sample provider responses as test data.
 2. **Itinerary:** date logic, storage, trip creation and editing.
-3. **Forecast:** Open-Meteo, blending, availability states, all three views.
+3. **Forecast:** Open-Meteo, blending, availability states, typical weather, all three views.
 4. **Refresh and offline:** automatic and pull-down refresh, saved forecasts.
 5. **Second provider and backup:** Visual Crossing, Settings, export and import.
 6. **Release:** accessibility, real-phone testing, installable builds.
@@ -206,7 +235,7 @@ Items 1–12, 14 and 15 are automated. Item 13 and the main flows are also check
 
 ## 11. To verify before coding
 
-1. **Open-Meteo:** available models and their ranges, requesting several in one call, which models supply rain chance, the 16-day limit, and geocoding.
+1. **Open-Meteo:** available models and their ranges, requesting several in one call, which models supply rain chance, the 16-day limit, geocoding, and the historical service's range and call limits (10 years of data may count as several calls).
 2. **Open-Meteo terms:** personal use, saving data on the phone, and credit wording.
 3. **Visual Crossing:** 15-day range, free allowance, cost of hourly data, how statistical values are flagged, and terms for saving, blending and credit.
 4. **Expo:** the current version supports the chosen libraries in Expo Go on both platforms.
