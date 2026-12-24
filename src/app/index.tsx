@@ -12,7 +12,7 @@ export default function TripListScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
-      <Stack.Screen options={{ title: 'Trips' }} />
+      <Stack.Screen options={{ title: 'Trips', headerRight: SettingsButton }} />
       {upcoming.length + past.length === 0 && <AppText style={styles.empty}>No trips yet</AppText>}
       {upcoming.map(({ trip, countdown }) => (
         <TripRow key={trip.id} trip={trip} countdown={countdown} />
@@ -28,6 +28,10 @@ export default function TripListScreen() {
       ))}
     </ScrollView>
   );
+}
+
+function SettingsButton() {
+  return <Button title="Settings" kind="plain" onPress={() => router.push('/settings')} />;
 }
 
 const styles = StyleSheet.create({
