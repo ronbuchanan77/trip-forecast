@@ -2,7 +2,7 @@
 
 A personal iPhone and Android app, from one codebase, that holds trip itineraries and shows the forecast for each day's location. When no forecast exists yet, it says so and shows typical past weather instead, clearly labelled as not a forecast. It never guesses.
 
-Items marked **[default]** were not discussed explicitly; they fill gaps in the agreed design and are open to change. Items marked **[verify]** come from memory or search summaries and must be checked before the code relies on them (see section 11).
+Items marked **[default]** were not discussed explicitly; they fill gaps in the agreed design and are open to change. Items marked **[verify]** have not been confirmed yet (see section 11).
 
 ## 1. Scope
 
@@ -64,12 +64,12 @@ Every day must have a location. Search results show city, region and country so 
 ## 4. Forecast rules
 
 ### Sources
-1. **Open-Meteo**, always on, no key: ECMWF, GFS and ICON, plus GEM if it is available for the location. **[verify]**
+1. **Open-Meteo**, always on, no key: ECMWF (15 days), GFS (16 days), ICON (7.5 days) and GEM (10 days). Later days therefore blend fewer models: two on days 11–15, and GFS alone on day 16.
 2. **Visual Crossing**, on when the user pastes a free key into Settings.
 
-The app calls both directly; there is no server. Place search uses Open-Meteo's geocoding service. **[verify]**
+The app calls both directly; there is no server. Place search uses Open-Meteo's geocoding service, which returns coordinates, region, country and time zone.
 
-Visual Crossing may fill dates past its forecast range with historical statistics. The app must **reject any value that is not a true forecast**, and must not use it as typical weather either, which has its own source below. **[verify]** how these are flagged.
+Visual Crossing may fill dates past its forecast range with historical statistics. The app must **reject any value that is not a true forecast**, and must not use it as typical weather either, which has its own source below. Each day and hour has a `source` field: accept `fcst`, `obs` and `comb`, and reject `stats` and anything unknown.
 
 ### Blending
 Each model counts as one source. For each date and hour, use only the sources that returned a value.
@@ -98,13 +98,13 @@ Each model counts as one source. For each date and hour, use only the sources th
 | Unavailable | Within the horizon, but no usable or saved data | "Forecast unavailable – pull down to try again" |
 | Past | Date has passed | Last saved forecast labelled "Last forecast", or "No forecast was saved" **[default]** |
 
-- The expected date is `trip date − 15 days`, assuming a 16-day horizon that includes today. **[verify]**
+- The expected date is `trip date − 15 days`, because the horizon is 16 days including today.
 - A failed request must never appear as "Too early", and "Too early" must never appear as an error.
 
 ### Typical weather
 Shown only for "Too early" days. It disappears as soon as a real forecast is available.
 
-- **Source:** Open-Meteo's historical weather service, free and without a key. **[verify]**
+- **Source:** Open-Meteo's historical weather service, free and without a key. Use the ERA5 dataset throughout, so all years are comparable. Request only the matching dates in each year: 10 small requests count as about 10 calls, while 10 unbroken years count as about 260.
 - **Calculation [default]:** use the last 10 complete years, taking the same calendar date plus 3 days either side (about 70 days of records). February 29 uses February 28 in other years.
   - High and low: average of the recorded highs and lows
   - Rain: share of those days with at least 1 mm, shown as "Rain on about 3 in 10 days"
@@ -127,7 +127,7 @@ Forecasts are saved by **location and date**, not by day. After a shift, a day c
 - **Typical weather:** fetched once per location and date, then kept for a year. Pull-down fetches it only if it is missing.
 - **After an edit:** fetch any location and date that has no saved forecast.
 - **Pull down:** always fetches. On the trip list it covers all current and upcoming trips; on a trip, that trip; on a day, that location.
-- One request per source covers all dates for a location. Identical requests in progress are shared.
+- One request per provider covers all dates for a location. Identical requests in progress are shared.
 - If some sources fail, blend the rest. If all fail, keep the saved forecast and its original time, and show a brief error.
 - Every weather screen shows "Updated 2:15 PM". When locations differ, it shows the oldest time.
 - Offline, show "Offline – updated yesterday 6 PM". Trip editing works; place search explains that it needs a connection.
@@ -147,6 +147,7 @@ Forecasts are saved by **location and date**, not by day. After a shift, a day c
 **Display**
 - °F, mph and inches by default, with one switch to metric.
 - Light and dark mode follow the phone.
+- Every screen that shows Open-Meteo data, including typical weather, has a "Weather data by Open-Meteo.com" link, as its licence requires. Settings also links the licence and says the data has been blended.
 - Support large text and screen readers. Never use colour alone to convey meaning. Give drag-to-reorder a "Move up / Move down" alternative.
 
 ## 7. Data
@@ -222,7 +223,7 @@ All items except 13 are automated. Item 13 and the main flows are also checked o
 
 ## 10. Build order
 
-1. **Checks:** resolve section 11 and save sample provider responses as test data.
+1. **Checks:** finish section 11 and save sample provider responses as test data.
 2. **Itinerary:** date logic, storage, trip creation and editing.
 3. **Forecast:** Open-Meteo, blending, availability states, typical weather, all three views.
 4. **Refresh and offline:** automatic and pull-down refresh, saved forecasts.
@@ -233,13 +234,28 @@ All items except 13 are automated. Item 13 and the main flows are also checked o
 
 **Running cost:** $0 for weather data in personal use. Releasing publicly would mean rechecking every provider's terms, because Open-Meteo's free service is for non-commercial use only.
 
-## 11. To verify before coding
+## 11. Checks on outside services
 
-1. **Open-Meteo:** available models and their ranges, requesting several in one call, which models supply rain chance, the 16-day limit, geocoding, and the historical service's range and call limits (10 years of data may count as several calls).
-2. **Open-Meteo terms:** personal use, saving data on the phone, and credit wording.
-3. **Visual Crossing:** 15-day range, free allowance, cost of hourly data, how statistical values are flagged, and terms for saving, blending and credit.
-4. **Expo:** the current version supports the chosen libraries in Expo Go on both platforms.
-5. **Apple:** current membership price and TestFlight expiry.
+**Confirmed from the providers' documentation, December 24, 2026**
+
+| Check | Finding |
+|---|---|
+| Open-Meteo range | [Up to 16 days, including today](https://open-meteo.com/en/docs). ECMWF 15, GFS 16, ICON 7.5, GEM 10. |
+| Open-Meteo limits | [Under 10,000 calls a day, 5,000 an hour and 600 a minute](https://open-meteo.com/en/terms), counted by internet address. [Over 10 variables or 2 weeks counts as more than one call](https://open-meteo.com/en/pricing). |
+| Open-Meteo use | Free for private apps with no subscriptions or advertising |
+| Open-Meteo credit | [CC BY 4.0](https://open-meteo.com/en/licence): a link next to the data, a link to the licence, and a note that data was changed |
+| Rain chance | Comes from groups of model runs, not from each single model |
+| Historical data | [ERA5 from 1940, about 5 days behind](https://open-meteo.com/en/docs/historical-weather-api). A live request for 2016–2025 returned every day. |
+| Place search | Live requests confirmed the fields. A search with no matches omits `results`. |
+| Visual Crossing | [15-day forecast counts as one record; 1,000 free records a day](https://www.visualcrossing.com/weather-data-pricing/). [Saving and blending are allowed](https://www.visualcrossing.com/weather-service-terms/). Statistical values are marked [`stats`](https://www.visualcrossing.com/resources/documentation/weather-api/timeline-weather-api/). |
+| Visual Crossing key | Its terms forbid putting a key inside a mobile app. Each user must paste their own; never ship one in a build. |
+
+**Still to check**
+
+1. Live Open-Meteo forecast samples: which models return rain chance, and what a model returns for the partial day at the end of its range.
+2. A live Visual Crossing sample, which needs a key.
+3. That Expo Go supports the app's Expo version on both platforms.
+4. Apple's current membership price and TestFlight expiry.
 
 If a check contradicts this spec, update the spec before building on it.
 
