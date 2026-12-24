@@ -10,17 +10,20 @@ export function AppText({ style, ...props }: TextProps) {
 
 interface ButtonProps {
   title: string;
+  /** What a screen reader says, when the title alone is not clear. */
+  label?: string;
   onPress: () => void;
   kind?: 'primary' | 'plain' | 'danger';
 }
 
-export function Button({ title, onPress, kind = 'primary' }: ButtonProps) {
+export function Button({ title, label, onPress, kind = 'primary' }: ButtonProps) {
   const { colors } = useTheme();
   const primary = kind === 'primary';
   const textColor = primary ? '#fff' : kind === 'danger' ? colors.notification : colors.primary;
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={label ?? title}
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
