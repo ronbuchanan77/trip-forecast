@@ -1,8 +1,10 @@
 import { useSyncExternalStore } from 'react';
 
 import { type ForecastState, forecastState, todayAt } from '@/forecast/availability';
+import type { WeatherService } from '@/forecast/weatherService';
 import type { CalendarDate } from '@/itinerary/calendarDate';
 import type { Location } from '@/itinerary/location';
+import type { Stop } from '@/itinerary/tripDates';
 import { useWeatherService } from '@/storage/WeatherProvider';
 import type { TypicalWeather } from '@/typical/typical';
 
@@ -16,17 +18,31 @@ export type DayForecastView =
   | { kind: 'tooEarly'; expected: CalendarDate; typical: TypicalWeather | null };
 
 export function useForecast(location: Location, date: CalendarDate): DayForecastView {
+  return useForecasts([{ location, date }])[0];
+}
+
+/** What to show for each stop, kept up to date. */
+export function useForecasts(stops: Stop[]): DayForecastView[] {
   const service = useWeatherService();
   useToday(); // re-render when the date changes
-  const view = useSyncExternalStore(service.subscribe, () => service.view(location.id));
-  const typical = useSyncExternalStore(service.subscribe, () => service.typical(location.id));
+  // Compared as text, so that the screen only re-renders when what it shows changes.
+  const views = useSyncExternalStore(service.subscribe, () =>
+    JSON.stringify(stops.map((stop) => viewOf(service, stop))),
+  );
+  return JSON.parse(views);
+}
+
+function viewOf(service: WeatherService, { location, date }: Stop): DayForecastView {
+  const { days, status } = service.view(location.id);
   const state = forecastState({
     date,
     today: todayAt(location.timeZone, new Date()),
-    saved: view.days[date]?.weather ?? null,
+    saved: days[date]?.weather ?? null,
   });
-  if (state.kind === 'tooEarly') return { ...state, typical: typical[date] ?? null };
-  return state.kind === 'unavailable' && view.status === 'loading' ? { kind: 'loading' } : state;
+  if (state.kind === 'tooEarly') {
+    return { ...state, typical: service.typical(location.id)[date] ?? null };
+  }
+  return state.kind === 'unavailable' && status === 'loading' ? { kind: 'loading' } : state;
 }
 
 /** The saved hourly forecast for one day, in time order. */
