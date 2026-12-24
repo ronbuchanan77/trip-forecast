@@ -18,8 +18,8 @@ export default function NewTripScreen() {
   function save() {
     const validName = name.check();
     if (!validName) return;
-    store.createTrip({ name: validName, startDate });
-    router.back();
+    const trip = store.createTrip({ name: validName, startDate });
+    router.replace({ pathname: '/trip/[tripId]', params: { tripId: trip.id } });
   }
 
   return (

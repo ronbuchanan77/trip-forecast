@@ -1,4 +1,6 @@
-import { placeLabel, searchPlaces } from './placeSearch';
+import { placeLabel } from '@/itinerary/location';
+
+import { searchPlaces } from './placeSearch';
 
 // Trimmed from real replies.
 const springfield = {

@@ -1,4 +1,5 @@
 import { useTheme } from 'expo-router/react-navigation';
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, type TextProps } from 'react-native';
 
 /** Text in the current light or dark theme's colour. */
@@ -32,6 +33,32 @@ export function Button({ title, onPress, kind = 'primary' }: ButtonProps) {
   );
 }
 
+interface CardButtonProps {
+  /** What a screen reader says for the whole card. */
+  label: string;
+  onPress: () => void;
+  children: ReactNode;
+}
+
+/** A tappable card, used for rows in lists. */
+export function CardButton({ label, onPress, children }: CardButtonProps) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.card,
+        { backgroundColor: colors.card, borderColor: colors.border },
+        pressed && styles.pressed,
+      ]}
+    >
+      {children}
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
   text: { fontSize: 17 },
   button: {
@@ -42,6 +69,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  card: { padding: 16, gap: 4, borderWidth: 1, borderRadius: 14 },
   primary: { backgroundColor: '#0060df' },
   pressed: { opacity: 0.6 },
   buttonText: { fontSize: 17, fontWeight: '600' },
