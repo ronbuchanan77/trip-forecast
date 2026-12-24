@@ -17,7 +17,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.anonymous.tripforecast"
+      "package": "io.github.ronbuchanan77.tripforecast"
     },
     "web": {
       "favicon": "./assets/favicon.png"
