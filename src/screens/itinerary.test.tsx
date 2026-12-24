@@ -1,4 +1,6 @@
-import { fireEvent, screen, testRouter } from 'expo-router/testing-library';
+import { act, fireEvent, screen, testRouter } from 'expo-router/testing-library';
+import { State } from 'react-native-gesture-handler';
+import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 
 import { answerPrompt, openApp, pickPlace, press, setUpPhone, user } from '@/testing/phone';
 
@@ -236,4 +238,84 @@ test('the only day cannot be deleted; the app offers to delete the trip', async 
   await press('Delete Tuesday, June 1, 2027');
   await answerPrompt('Delete trip');
   expect(screen.getByText('No trips yet')).toBeOnTheScreen();
+});
+
+test('days can be moved up and down, and the move undone', async () => {
+  await openTripToArrange();
+  expect(screen.queryByRole('button', { name: 'Move Tuesday, June 1, 2027 up' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Move Friday, June 4, 2027 down' })).toBeNull();
+
+  await press('Move Thursday, June 3, 2027 up');
+  await press('Move Wednesday, June 2, 2027 up');
+  await press('Done arranging');
+  expect(dayRows()).toEqual([
+    'Tuesday, June 1, 2027, Florence',
+    'Wednesday, June 2, 2027, Rome',
+    'Thursday, June 3, 2027, Rome',
+    'Friday, June 4, 2027, Florence',
+  ]);
+
+  await press('Undo'); // only the latest move
+  expect(dayRows()).toEqual([
+    'Tuesday, June 1, 2027, Rome',
+    'Wednesday, June 2, 2027, Florence',
+    'Thursday, June 3, 2027, Rome',
+    'Friday, June 4, 2027, Florence',
+  ]);
+});
+
+test('changing the start date moves the whole trip, and can be undone', async () => {
+  await openTripToArrange();
+  await press('Change start date');
+  await press('Next month');
+  await press('Saturday, July 10, 2027');
+  await press('Move trip');
+  await press('Done arranging');
+
+  expect(dayRows()).toEqual([
+    'Saturday, July 10, 2027, Rome',
+    'Sunday, July 11, 2027, Rome',
+    'Monday, July 12, 2027, Florence',
+    'Tuesday, July 13, 2027, Florence',
+  ]);
+
+  await press('Undo');
+  expect(dayRows()).toEqual(romeAndFlorence);
+});
+
+test('a trip with no days yet can still change its start date', async () => {
+  await openApp();
+  await createTrip();
+  await press('Change start date');
+  await press('Wednesday, June 2, 2027');
+  await press('Move trip');
+  expect(screen.getByText('Wed, Jun 2, 2027')).toBeOnTheScreen();
+});
+
+test('dragging a day by its handle drops it in a new position', async () => {
+  await openTripToArrange();
+  const rows = screen.getAllByTestId('arrange-row');
+  for (const [index, row] of rows.entries()) {
+    const layout = { x: 0, y: index * 110, width: 300, height: 100 };
+    await fireEvent(row, 'layout', { nativeEvent: { layout } });
+  }
+
+  // Drag June 1 down past the middle of June 3.
+  await act(async () => {
+    fireGestureHandler(getByGestureTestId('drag-2027-06-01'), [
+      { state: State.BEGAN, translationY: 0 },
+      { state: State.ACTIVE, translationY: 10 },
+      { translationY: 200 },
+      { state: State.END, translationY: 200 },
+    ]);
+  });
+  await press('Done arranging');
+
+  expect(dayRows()).toEqual([
+    'Tuesday, June 1, 2027, Rome',
+    'Wednesday, June 2, 2027, Florence',
+    'Thursday, June 3, 2027, Rome',
+    'Friday, June 4, 2027, Florence',
+  ]);
+  expect(screen.getByRole('button', { name: 'Undo' })).toBeOnTheScreen();
 });
