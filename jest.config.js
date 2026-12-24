@@ -4,6 +4,7 @@ const expoPreset = require.resolve('babel-preset-expo', {
 });
 
 module.exports = {
+  testTimeout: 20000, // the first screen test also compiles the app when the cache is empty
   projects: [
     {
       // Trip rules and storage: plain Node, so these stay fast.
@@ -16,7 +17,7 @@ module.exports = {
     {
       displayName: 'screens',
       preset: 'jest-expo',
-      setupFiles: ['<rootDir>/src/testing/jestSetup.ts'],
+      setupFiles: ['<rootDir>/src/testing/setupScreens.js'],
       testMatch: ['<rootDir>/src/screens/**/*.test.tsx'],
     },
   ],

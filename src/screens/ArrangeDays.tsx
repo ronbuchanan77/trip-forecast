@@ -1,19 +1,21 @@
-import { useTheme } from 'expo-router/react-navigation';
-import { useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Alert, type LayoutRectangle, StyleSheet, View } from 'react-native';
 
 import { longDate, shortDateNoYear } from '@/itinerary/calendarDate';
 import {
   deleteDay,
+  dropPosition,
   insertDayAfter,
   insertDayBeforeFirst,
   type Itinerary,
+  moveDay,
   previewChange,
 } from '@/itinerary/editDays';
 import type { Trip } from '@/itinerary/trip';
 import { dateOfDay } from '@/itinerary/tripDates';
 
 import { ChangePreviewSheet } from './ChangePreviewSheet';
+import { DraggableRow } from './DraggableRow';
 import { AppText, Button } from './ui';
 
 interface Props {
@@ -28,10 +30,22 @@ interface Pending {
   title: string;
 }
 
-/** The trip's days with controls to add and delete them. */
+/** The trip's days with controls to add, delete and reorder them. */
 export function ArrangeDays({ trip, onChange, onDeleteTrip }: Props) {
-  const { colors } = useTheme();
   const [pending, setPending] = useState<Pending>();
+  const [target, setTarget] = useState<number>();
+  const layouts = useRef(new Map<number, LayoutRectangle>());
+
+  /** Where the row at `from` would land if dropped now. */
+  function dropAt(from: number, distance: number): number {
+    const rows = trip.days.map(({ id }) => layouts.current.get(id));
+    if (!rows.every((row) => row !== undefined)) return from; // not measured yet
+    return dropPosition(
+      rows.map(({ y, height }) => ({ top: y, height })),
+      from,
+      distance,
+    );
+  }
 
   function askToDelete(position: number) {
     if (trip.days.length === 1) {
@@ -50,6 +64,8 @@ export function ArrangeDays({ trip, onChange, onDeleteTrip }: Props) {
     onChange(next, kind === 'insert' ? 'Day added' : 'Day deleted');
   }
 
+  const move = (from: number, to: number) => onChange(moveDay(trip, from, to), 'Day moved');
+
   const askToInsert = (next: Itinerary, title: string) =>
     setPending({ kind: 'insert', next, title });
 
@@ -58,9 +74,20 @@ export function ArrangeDays({ trip, onChange, onDeleteTrip }: Props) {
       {trip.days.map((day, position) => {
         const date = dateOfDay(trip, position);
         return (
-          <View
+          <DraggableRow
             key={day.id}
-            style={[styles.row, { backgroundColor: colors.card, borderColor: colors.border }]}
+            gestureId={`drag-${date}`}
+            isTarget={position === target}
+            onLayout={(layout) => layouts.current.set(day.id, layout)}
+            onDrag={(distance) => {
+              const to = dropAt(position, distance);
+              setTarget(to === position ? undefined : to);
+            }}
+            onDrop={(distance) => {
+              setTarget(undefined);
+              const to = distance === null ? position : dropAt(position, distance);
+              if (to !== position) move(position, to);
+            }}
           >
             <AppText style={styles.day}>{`${shortDateNoYear(date)} · ${day.location.name}`}</AppText>
             {day.title !== '' && <AppText>{day.title}</AppText>}
@@ -83,6 +110,22 @@ export function ArrangeDays({ trip, onChange, onDeleteTrip }: Props) {
                   askToInsert(insertDayAfter(trip, position), `Add a day after ${shortDateNoYear(date)}?`)
                 }
               />
+              {position > 0 && (
+                <Button
+                  title="Move up"
+                  label={`Move ${longDate(date)} up`}
+                  kind="plain"
+                  onPress={() => move(position, position - 1)}
+                />
+              )}
+              {position < trip.days.length - 1 && (
+                <Button
+                  title="Move down"
+                  label={`Move ${longDate(date)} down`}
+                  kind="plain"
+                  onPress={() => move(position, position + 1)}
+                />
+              )}
               <Button
                 title="Delete"
                 label={`Delete ${longDate(date)}`}
@@ -90,7 +133,7 @@ export function ArrangeDays({ trip, onChange, onDeleteTrip }: Props) {
                 onPress={() => askToDelete(position)}
               />
             </View>
-          </View>
+          </DraggableRow>
         );
       })}
       {pending && (
@@ -111,7 +154,6 @@ export function ArrangeDays({ trip, onChange, onDeleteTrip }: Props) {
 }
 
 const styles = StyleSheet.create({
-  row: { paddingTop: 14, paddingHorizontal: 16, borderWidth: 1, borderRadius: 14 },
   day: { fontWeight: '600' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -20 },
 });

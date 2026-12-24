@@ -4,12 +4,14 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { shortDateRange } from '@/itinerary/calendarDate';
+import { type CalendarDate, shortDateRange } from '@/itinerary/calendarDate';
+import { changeStartDate } from '@/itinerary/editDays';
 import type { Trip } from '@/itinerary/trip';
 import { dateOfDay, endDate, stopsOf } from '@/itinerary/tripDates';
 import { ArrangeDays } from '@/screens/ArrangeDays';
 import { TripMissing, useCurrentTrip } from '@/screens/currentTrip';
 import { DayRow } from '@/screens/DayRow';
+import { StartDateSheet } from '@/screens/StartDateSheet';
 import { AppText, Button } from '@/screens/ui';
 import { useItineraryEdits } from '@/screens/useItineraryEdits';
 import { WeatherScroll } from '@/screens/WeatherScroll';
@@ -29,7 +31,13 @@ function TripSummary({ trip }: { trip: Trip }) {
   const store = useTripStore();
   const { apply, undo } = useItineraryEdits(trip);
   const [arranging, setArranging] = useState(false);
+  const [changingStart, setChangingStart] = useState(false);
   const params = { tripId: trip.id };
+
+  function moveTrip(startDate: CalendarDate) {
+    setChangingStart(false);
+    if (startDate !== trip.startDate) apply(changeStartDate(trip, startDate), 'Trip moved');
+  }
 
   function deleteTrip() {
     router.dismissTo('/');
@@ -55,13 +63,20 @@ function TripSummary({ trip }: { trip: Trip }) {
         {trip.days.length === 0 && (
           <AppText style={styles.empty}>No days yet. Add your first stay.</AppText>
         )}
-        {trip.days.length > 0 && (
+        <View style={styles.actions}>
+          {trip.days.length > 0 && (
+            <Button
+              title={arranging ? 'Done arranging' : 'Arrange days'}
+              kind="plain"
+              onPress={() => setArranging(!arranging)}
+            />
+          )}
           <Button
-            title={arranging ? 'Done arranging' : 'Arrange days'}
+            title="Change start date"
             kind="plain"
-            onPress={() => setArranging(!arranging)}
+            onPress={() => setChangingStart(true)}
           />
-        )}
+        </View>
         {arranging ? (
           <ArrangeDays trip={trip} onChange={apply} onDeleteTrip={deleteTrip} />
         ) : (
@@ -87,6 +102,13 @@ function TripSummary({ trip }: { trip: Trip }) {
           />
         )}
       </WeatherScroll>
+      {changingStart && (
+        <StartDateSheet
+          startDate={trip.startDate}
+          onCancel={() => setChangingStart(false)}
+          onSave={moveTrip}
+        />
+      )}
       {undo && <UndoBar message={undo.message} onUndo={undo.restore} />}
     </View>
   );
@@ -114,6 +136,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { padding: 20, gap: 12 },
   heading: { flexDirection: 'row', alignItems: 'center' },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -20 },
   title: { flex: 1, gap: 2 },
   name: { fontSize: 24, fontWeight: '700' },
   undo: {
