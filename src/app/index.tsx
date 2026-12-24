@@ -1,15 +1,37 @@
-import { Stack } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { router, Stack } from 'expo-router';
+import { ScrollView, StyleSheet } from 'react-native';
+
+import { arrangeTrips } from '@/itinerary/tripList';
+import { TripRow } from '@/screens/TripRow';
+import { AppText, Button } from '@/screens/ui';
+import { useToday } from '@/screens/useToday';
+import { useTrips } from '@/storage/TripStoreProvider';
 
 export default function TripListScreen() {
+  const { upcoming, past } = arrangeTrips(useTrips(), useToday());
+
   return (
-    <View style={styles.container}>
+    <ScrollView contentContainerStyle={styles.content}>
       <Stack.Screen options={{ title: 'Trips' }} />
-      <Text>No trips yet</Text>
-    </View>
+      {upcoming.length + past.length === 0 && <AppText style={styles.empty}>No trips yet</AppText>}
+      {upcoming.map(({ trip, countdown }) => (
+        <TripRow key={trip.id} trip={trip} countdown={countdown} />
+      ))}
+      <Button title="New trip" onPress={() => router.push('/trip/new')} />
+      {past.length > 0 && (
+        <AppText accessibilityRole="header" style={styles.heading}>
+          Past
+        </AppText>
+      )}
+      {past.map(({ trip }) => (
+        <TripRow key={trip.id} trip={trip} />
+      ))}
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  content: { padding: 20, gap: 16 },
+  empty: { textAlign: 'center', paddingVertical: 40 },
+  heading: { fontSize: 20, fontWeight: '700', marginTop: 12 },
 });
