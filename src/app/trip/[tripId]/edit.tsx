@@ -1,20 +1,20 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { Alert, ScrollView, StyleSheet } from 'react-native';
 
 import type { Trip } from '@/itinerary/trip';
 import { NameField } from '@/screens/NameField';
-import { AppText, Button } from '@/screens/ui';
+import { TripMissing, useCurrentTrip } from '@/screens/currentTrip';
+import { Button } from '@/screens/ui';
 import { useTripName } from '@/screens/useTripName';
-import { useTrips, useTripStore } from '@/storage/TripStoreProvider';
+import { useTripStore } from '@/storage/TripStoreProvider';
 
 export default function EditTripScreen() {
-  const { tripId } = useLocalSearchParams<{ tripId: string }>();
-  const trip = useTrips().find(({ id }) => id === Number(tripId));
+  const trip = useCurrentTrip();
 
   return (
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <Stack.Screen options={{ title: 'Edit trip' }} />
-      {trip ? <EditTripForm trip={trip} /> : <AppText>This trip no longer exists.</AppText>}
+      {trip ? <EditTripForm trip={trip} /> : <TripMissing />}
     </ScrollView>
   );
 }
@@ -37,7 +37,7 @@ function EditTripForm({ trip }: { trip: Trip }) {
         text: 'Delete',
         style: 'destructive',
         onPress: () => {
-          router.back();
+          router.dismissTo('/');
           store.deleteTrip(trip.id);
         },
       },

@@ -1,55 +1,19 @@
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-
-import { act, renderRouter, screen } from 'expo-router/testing-library';
-import { userEvent } from '@testing-library/react-native';
+import { act, screen, testRouter } from 'expo-router/testing-library';
 import { Alert, AppState } from 'react-native';
 
-import { openNodeDatabase } from '@/testing/nodeDatabase';
+import { answerPrompt, openApp, press, setUpPhone, user } from '@/testing/phone';
 
-// The phone's SQLite is replaced by a real SQLite file, so storage runs for real.
-jest.mock('expo-sqlite', () => ({ openDatabaseSync: (name: string) => mockOpenDatabase(name) }));
+jest.mock('expo-sqlite', () => jest.requireActual('@/testing/phoneSqlite'));
 
-const connections: { closeSync(): void }[] = [];
-let folder: string;
+setUpPhone({ now: new Date(2027, 4, 20, 9, 0) }); // May 20, 2027
 
-function mockOpenDatabase(name: string) {
-  const db = openNodeDatabase(join(folder, name));
-  connections.push(db);
-  return db;
-}
-
-const user = userEvent.setup();
-
-beforeEach(() => {
-  folder = mkdtempSync(join(tmpdir(), 'trips-'));
-  jest.spyOn(Alert, 'alert').mockImplementation();
-  jest.useFakeTimers({ now: new Date(2027, 4, 20, 9, 0) }); // May 20, 2027
-});
-
-afterEach(() => {
-  jest.useRealTimers();
-  jest.restoreAllMocks();
-  connections.splice(0).forEach((connection) => connection.closeSync());
-  rmSync(folder, { recursive: true });
-});
-
-const openApp = () => renderRouter('./src/app');
-const press = (name: string) => user.press(screen.getByRole('button', { name }));
-
-/** Adds a trip starting on a day of the current month, May 2027. */
+/** Adds a trip starting on a day of the current month, May 2027, and returns to the list. */
 async function addTrip(name: string, dayLabel: string) {
   await press('New trip');
   await user.type(screen.getByLabelText('Trip name'), name);
   await press(dayLabel);
   await press('Save');
-}
-
-/** Presses a button in the phone's most recent confirmation prompt. */
-async function answerPrompt(button: string) {
-  const buttons = jest.mocked(Alert.alert).mock.lastCall?.[2];
-  await act(async () => buttons?.find(({ text }) => text === button)?.onPress?.());
+  await testRouter.back('/');
 }
 
 test('a new trip appears in the list and is still there after a restart', async () => {
@@ -61,6 +25,7 @@ test('a new trip appears in the list and is still there after a restart', async 
   await press('Next month');
   await press('Tuesday, June 1, 2027');
   await press('Save');
+  await testRouter.back('/');
 
   expect(await screen.findByText('Italy')).toBeOnTheScreen();
   expect(screen.getByText('Tue, Jun 1, 2027')).toBeOnTheScreen();
@@ -90,6 +55,7 @@ test('a trip can be renamed', async () => {
   await addTrip('Itly', 'Monday, May 31, 2027');
 
   await user.press(screen.getByRole('button', { name: /^Itly/ }));
+  await press('Edit');
   await user.clear(screen.getByLabelText('Trip name'));
   await press('Save');
   expect(screen.getByText('Enter a trip name')).toBeOnTheScreen();
@@ -105,6 +71,7 @@ test('a trip is deleted only after confirming', async () => {
   await openApp();
   await addTrip('Italy', 'Monday, May 31, 2027');
   await user.press(screen.getByRole('button', { name: /^Italy/ }));
+  await press('Edit');
 
   await press('Delete trip');
   expect(Alert.alert).toHaveBeenCalledWith('Delete “Italy”?', expect.any(String), expect.any(Array));
