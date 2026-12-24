@@ -3,6 +3,7 @@ import type { Day, DayDraft, Trip } from '@/itinerary/trip';
 
 import { migrate } from './migrate';
 import type { SqlDatabase } from './sqlDatabase';
+import type { TripDraft } from './tripFile';
 
 const MIGRATIONS = [
   `CREATE TABLE trip (
@@ -36,6 +37,8 @@ export interface TripStore {
   /** Every trip, with its days in order. Returns the same array until something changes. */
   trips(): Trip[];
   createTrip(details: Omit<Trip, 'id' | 'days'>): Trip;
+  /** Adds complete trips as new ones: all of them, or none if any fails. */
+  addTrips(drafts: TripDraft[]): void;
   renameTrip(id: number, name: string): void;
   /**
    * Replaces a trip's start date and days in one step. Days that already have an id keep it,
@@ -73,11 +76,13 @@ export function openTripStore(db: SqlDatabase): TripStore {
     trips: () => trips,
     createTrip: ({ name, startDate }) =>
       change(() => {
-        const { lastInsertRowId } = db.runSync('INSERT INTO trip (name, startDate) VALUES (?, ?)', [
-          name,
-          startDate,
-        ]);
-        return { id: lastInsertRowId, name, startDate, days: [] };
+        return { id: insertTrip(db, name, startDate), name, startDate, days: [] };
+      }),
+    addTrips: (drafts) =>
+      change(() => {
+        for (const { name, startDate, days } of drafts) {
+          insertDays(db, insertTrip(db, name, startDate), days);
+        }
       }),
     renameTrip: (id, name) =>
       void change(() => db.runSync('UPDATE trip SET name = ? WHERE id = ?', [name, id])),
@@ -85,21 +90,7 @@ export function openTripStore(db: SqlDatabase): TripStore {
       change(() => {
         db.runSync('UPDATE trip SET startDate = ? WHERE id = ?', [startDate, tripId]);
         db.runSync('DELETE FROM day WHERE tripId = ?', [tripId]);
-        days.forEach((day, position) => {
-          db.runSync(
-            `INSERT INTO day (id, tripId, position, locationId, title, notes, isDeparture)
-             VALUES (?, ?, ?, ?, ?, ?, ?)`,
-            [
-              day.id ?? null,
-              tripId,
-              position,
-              locationId(db, day.location),
-              day.title,
-              day.notes,
-              day.isDeparture ? 1 : 0,
-            ],
-          );
-        });
+        insertDays(db, tripId, days);
       }),
     deleteTrip: (id) =>
       change(() => {
@@ -111,6 +102,29 @@ export function openTripStore(db: SqlDatabase): TripStore {
       return () => void listeners.delete(listener);
     },
   };
+}
+
+function insertTrip(db: SqlDatabase, name: string, startDate: string): number {
+  return db.runSync('INSERT INTO trip (name, startDate) VALUES (?, ?)', [name, startDate])
+    .lastInsertRowId;
+}
+
+function insertDays(db: SqlDatabase, tripId: number, days: DayDraft[]) {
+  days.forEach((day, position) => {
+    db.runSync(
+      `INSERT INTO day (id, tripId, position, locationId, title, notes, isDeparture)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [
+        day.id ?? null,
+        tripId,
+        position,
+        locationId(db, day.location),
+        day.title,
+        day.notes,
+        day.isDeparture ? 1 : 0,
+      ],
+    );
+  });
 }
 
 type DayRecord = Omit<Day, 'location' | 'isDeparture'> & {
