@@ -44,6 +44,11 @@ export function longDate(date: CalendarDate): string {
   return format(date, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
 }
 
+/** "June 1" */
+export function dayAndMonth(date: CalendarDate): string {
+  return format(date, { month: 'long', day: 'numeric' });
+}
+
 /** "June 2027" */
 export function monthAndYear(date: CalendarDate): string {
   return format(date, { month: 'long', year: 'numeric' });

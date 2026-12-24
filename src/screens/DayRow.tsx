@@ -4,7 +4,9 @@ import { type CalendarDate, longDate, shortDateNoYear } from '@/itinerary/calend
 import type { Location } from '@/itinerary/location';
 import type { Day } from '@/itinerary/trip';
 
+import { describeForecast, ForecastSummary } from './ForecastSummary';
 import { AppText, CardButton } from './ui';
+import { useForecast } from './useForecast';
 
 interface Props {
   day: Day;
@@ -15,14 +17,17 @@ interface Props {
 
 /** One day in the trip summary. */
 export function DayRow({ day, date, location, onPress }: Props) {
+  const forecast = useForecast(location, date);
   return (
     <CardButton
       label={[longDate(date), location.name, day.title].filter(Boolean).join(', ')}
+      value={describeForecast(forecast)}
       onPress={onPress}
     >
       <AppText style={styles.date}>{shortDateNoYear(date)}</AppText>
       <AppText style={styles.location}>{location.name}</AppText>
       {day.title !== '' && <AppText>{day.title}</AppText>}
+      <ForecastSummary forecast={forecast} />
     </CardButton>
   );
 }

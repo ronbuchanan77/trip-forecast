@@ -7,6 +7,8 @@ import { dateOfDay, endDate } from '@/itinerary/tripDates';
 import { TripMissing, useCurrentTrip } from '@/screens/currentTrip';
 import { DayRow } from '@/screens/DayRow';
 import { AppText, Button } from '@/screens/ui';
+import { useLoadForecasts } from '@/screens/useForecast';
+import { WeatherCredits } from '@/screens/WeatherCredits';
 
 export default function TripSummaryScreen() {
   const trip = useCurrentTrip();
@@ -19,6 +21,7 @@ export default function TripSummaryScreen() {
 }
 
 function TripSummary({ trip }: { trip: Trip }) {
+  useLoadForecasts(trip.days.map((day, position) => ({ location: day.location, date: dateOfDay(trip, position) })));
   const params = { tripId: trip.id };
   return (
     <>
@@ -52,6 +55,7 @@ function TripSummary({ trip }: { trip: Trip }) {
           }
         />
       ))}
+      {trip.days.length > 0 && <WeatherCredits />}
       <Button
         title="Add a stay"
         onPress={() => router.push({ pathname: '/trip/[tripId]/stay', params })}

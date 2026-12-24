@@ -7,6 +7,7 @@ import { act, renderRouter, screen } from 'expo-router/testing-library';
 import { Alert } from 'react-native';
 
 import { openNodeDatabase } from './nodeDatabase';
+import { serve } from './weatherServers';
 
 /**
  * Helpers for tests that use the app as a person would. Storage is a real SQLite file and
@@ -27,6 +28,7 @@ export function setUpPhone({ now }: { now: Date }) {
   beforeEach(() => {
     folder = mkdtempSync(join(tmpdir(), 'trips-'));
     jest.spyOn(Alert, 'alert').mockImplementation();
+    serve({}); // no network unless a test provides it
     jest.useFakeTimers({ now });
   });
 
