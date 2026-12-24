@@ -1,0 +1,217 @@
+# Trip Forecast: Version 1 Spec
+
+A personal iPhone and Android app, from one codebase, that holds trip itineraries and shows the forecast for each day's location. When no forecast exists yet, it says so. It never guesses.
+
+Items marked **[default]** were not discussed explicitly; they fill gaps in the agreed design and are open to change. Items marked **[verify]** come from memory or search summaries and must be checked before the code relies on them (see section 11).
+
+## 1. Scope
+
+**In version 1**
+- Create, edit and delete trips, with one location per day
+- Insert, delete and reorder days, with dates adjusting automatically
+- Blended forecast from several free sources
+- Trip list, trip summary and day detail views
+- Automatic refresh and pull-down refresh
+- Offline viewing and trip editing
+- Export and import of trips as a file
+
+**Not in version 1:** accounts, sync, sharing, multiple locations per day, date-locked days, bookings, historical averages, confidence or source comparison, notifications, severe weather alerts, widgets, calendar import, maps, background refresh, public store release.
+
+## 2. Terms
+
+| Term | Meaning |
+|---|---|
+| Trip | A name, a start date and an ordered list of days |
+| Day | One position in a trip: a location, optional title and optional notes |
+| Stay | A creation shortcut ("Rome, 4 nights") that adds one day per night. It is not stored. |
+| Source | One weather model from Open-Meteo, or Visual Crossing |
+| Horizon | The last date for which any source can return a forecast |
+
+## 3. Itinerary rules
+
+### Dates
+- A trip stores only its **start date**. Each day's date is `start date + position`, so dates cannot have gaps or duplicates.
+- Dates are calendar dates (`YYYY-MM-DD`), never timestamps. Daylight saving and time zones cannot shift them.
+
+### Edits
+
+| Action | Result |
+|---|---|
+| Insert a day | It copies the location of the day before it, with blank title and notes. Later days move one day later. |
+| Insert before day 1 | It copies the old day 1's location. The start date stays; all existing days move later. **[default]** |
+| Delete a day | Later days move one day earlier. |
+| Delete day 1 | The start date stays; the remaining days move earlier. |
+| Delete the only day | Not allowed. The app offers to delete the trip instead. **[default]** |
+| Change the start date | The whole trip moves. |
+| Drag a day | Dates stay in order; the location, title and notes move with the day. |
+| Change a location | Only that day changes. |
+
+- Insert and delete first show a preview: which days move, and the old and new end dates. The user confirms or cancels.
+- After an insert, delete, reorder or start-date change, **Undo** restores the exact previous itinerary. It lasts until the next edit or until the user leaves the trip. **[default]**
+- Deleting a trip asks for confirmation.
+- Trips may overlap.
+
+### Building a trip
+1. Enter a name and start date.
+2. Add stays: search for a place, then set the number of nights. On a travel day, the location is where the user sleeps that night.
+3. The app adds the departure day as a final day at the last stay's location. The user can remove it. **[default]**
+4. Edit any day individually.
+
+Every day must have a location. Search results show city, region and country so that places with the same name can be told apart.
+
+## 4. Forecast rules
+
+### Sources
+1. **Open-Meteo**, always on, no key: ECMWF, GFS and ICON, plus GEM if it is available for the location. **[verify]**
+2. **Visual Crossing**, on when the user pastes a free key into Settings.
+
+The app calls both directly; there is no server. Place search uses Open-Meteo's geocoding service. **[verify]**
+
+Visual Crossing may fill dates past its forecast range with historical statistics. The app must **reject any value that is not a true forecast**. **[verify]** how these are flagged.
+
+### Blending
+Each model counts as one source. For each date and hour, use only the sources that returned a value.
+
+| Value | Blend |
+|---|---|
+| High, low, feels-like, hourly temperature | Median |
+| Wind, humidity, UV, rain amount | Median |
+| Rain chance | Average |
+| Condition and icon | Most common category; a tie goes to the more severe **[default]** |
+| Sunrise, sunset | First available source; these are calculated, not forecast |
+
+- With an even number of values, the median is the mean of the middle two.
+- Blend in metric at full precision; convert and round only for display.
+- Missing values are left out, never treated as zero. If no source has a value, show "–".
+
+### What each day shows
+
+"Today" means today at that day's location. Today is forecast day 1.
+
+| State | When | Display |
+|---|---|---|
+| Forecast | Days 1–10, at least one source has a high and a low | Blended forecast |
+| Early outlook | Day 11 to the horizon, same data test | Forecast labelled "Early outlook – likely to change" |
+| Too early | Past the horizon | "No forecast yet – expected around June 3" |
+| Unavailable | Within the horizon, but no usable or saved data | "Forecast unavailable – pull down to try again" |
+| Past | Date has passed | Last saved forecast labelled "Last forecast", or "No forecast was saved" **[default]** |
+
+- The expected date is `trip date − 15 days`, assuming a 16-day horizon that includes today. **[verify]**
+- A failed request must never appear as "Too early", and "Too early" must never appear as an error.
+
+### Saved forecasts
+Forecasts are saved by **location and date**, not by day. After a shift, a day can therefore never show weather belonging to its old date.
+
+## 5. Refresh and offline
+
+- **Automatic:** when the app opens, returns to the foreground, or a trip is opened, fetch any location whose data is over 3 hours old. Skip past days and days beyond the horizon.
+- **After an edit:** fetch any location and date that has no saved forecast.
+- **Pull down:** always fetches. On the trip list it covers all current and upcoming trips; on a trip, that trip; on a day, that location.
+- One request per source covers all dates for a location. Identical requests in progress are shared.
+- If some sources fail, blend the rest. If all fail, keep the saved forecast and its original time, and show a brief error.
+- Every weather screen shows "Updated 2:15 PM". When locations differ, it shows the oldest time.
+- Offline, show "Offline – updated yesterday 6 PM". Trip editing works; place search explains that it needs a connection.
+
+## 6. Screens
+
+**Trip list:** current and upcoming trips, soonest first, with name, dates, countdown and a small weather strip. A "Past" section holds finished trips, which no longer refresh.
+
+**Trip summary:** one row per day with date, location, title, icon, high/low and rain chance, or the relevant message from section 4. Edit actions: insert, delete, drag, change start date.
+
+**Day detail:** hourly forecast in the destination's time zone, high/low, feels-like, rain chance and amount, wind, humidity, UV, sunrise/sunset, title and notes. Swipe to move between days. **[default]**
+
+**Trip editor:** name, start date, stays and place search.
+
+**Settings:** units, Visual Crossing key with a "Test key" button, last result for each provider, export, import, and data credits.
+
+**Display**
+- °F, mph and inches by default, with one switch to metric.
+- Light and dark mode follow the phone.
+- Support large text and screen readers. Never use colour alone to convey meaning. Give drag-to-reorder a "Move up / Move down" alternative.
+
+## 7. Data
+
+```
+Trip       id, name, startDate, createdAt, updatedAt
+Day        id, tripId, position, locationId, title?, notes?
+Location   id, name, region?, country, latitude, longitude, timeZone
+Forecast   locationId, date, daily values, hourly values, fetchedAt
+Settings   units
+```
+
+- The Visual Crossing key is kept in the phone's secure storage, never in the database or an export.
+- **Export** writes all trips to a versioned JSON file through the share sheet. Forecasts are not included.
+- **Import** checks the whole file first, then adds its trips as new copies. It never overwrites, and an invalid file changes nothing. **[default]**
+
+**Privacy:** no analytics. Weather providers receive coordinates and dates, and the search service receives typed place names. Trip names, titles and notes never leave the phone unless exported.
+
+## 8. Technical design
+
+React Native with Expo and TypeScript in strict mode; Expo Router for navigation, `expo-sqlite` for storage, `expo-secure-store` for the key.
+
+| Module | Responsibility |
+|---|---|
+| `itinerary` | Pure functions for dates, insert, delete, reorder, preview |
+| `forecast/providers` | One adapter per provider, converting responses to a shared metric format |
+| `forecast/blend` | Pure functions for blending |
+| `forecast/availability` | Decides which state in section 4 applies |
+| `forecast/refresh` | Staleness, fetching, partial failures, saving |
+| `storage` | Database, migrations, export and import |
+| `app` | Screens |
+
+The clock and network are passed in, so tests can control them.
+
+## 9. Acceptance tests
+
+**Itinerary**
+1. A June 1–5 trip with a day inserted after day 3 ends June 6. Days 1–3 keep their dates, and the new day has day 3's location.
+2. Deleting day 1 of a June 1–5 trip leaves June 1–4, starting with the old day 2.
+3. Undo after insert, delete, reorder and start-date change restores the itinerary exactly.
+4. Shifts are correct across month end, year end, February 29 and daylight saving changes.
+
+**Forecast**
+
+5. Highs of 70, 72 and 90 blend to 72. Rain chances of 20%, 40% and 60% blend to 40%.
+6. A day beyond the horizon shows "No forecast yet" with the correct expected date and no weather numbers.
+7. Statistical values from Visual Crossing never reach the screen.
+8. Day 10 has no early-outlook label; day 11 does.
+9. After a shift, a day shows the forecast for its new date, or none.
+10. "Today" is correct when the phone and destination are on different dates.
+
+**Refresh**
+
+11. Data 2h59m old is not refreshed automatically; data 3h01m old is. Pull-down fetches in both cases.
+12. With one provider down, a forecast still appears. With both down, the saved forecast and its original time remain.
+13. In airplane mode, saved trips and forecasts open, and edits survive a restart.
+
+**Data**
+
+14. Export then import reproduces every trip. A damaged file changes nothing.
+15. The Visual Crossing key does not appear in an export.
+
+Items 1–12, 14 and 15 are automated. Item 13 and the main flows are also checked on a real iPhone and Android phone.
+
+## 10. Build order
+
+1. **Checks:** resolve section 11 and save sample provider responses as test data.
+2. **Itinerary:** date logic, storage, trip creation and editing.
+3. **Forecast:** Open-Meteo, blending, availability states, all three views.
+4. **Refresh and offline:** automatic and pull-down refresh, saved forecasts.
+5. **Second provider and backup:** Visual Crossing, Settings, export and import.
+6. **Release:** accessibility, real-phone testing, installable builds.
+
+**Installation:** develop free in Expo Go. Android then installs directly. A lasting iPhone install needs Apple's $99/year membership and TestFlight, to be bought only once the app has proved useful. TestFlight builds expire after 90 days **[verify]**, so the app needs a fresh upload about four times a year.
+
+**Running cost:** $0 for weather data in personal use. Releasing publicly would mean rechecking every provider's terms, because Open-Meteo's free service is for non-commercial use only.
+
+## 11. To verify before coding
+
+1. **Open-Meteo:** available models and their ranges, requesting several in one call, which models supply rain chance, the 16-day limit, and geocoding.
+2. **Open-Meteo terms:** personal use, saving data on the phone, and credit wording.
+3. **Visual Crossing:** 15-day range, free allowance, cost of hourly data, how statistical values are flagged, and terms for saving, blending and credit.
+4. **Expo:** the current version supports the chosen libraries in Expo Go on both platforms.
+5. **Apple:** current membership price and TestFlight expiry.
+
+If a check contradicts this spec, update the spec before building on it.
+
+**Sources ruled out:** Google Weather, because its [terms](https://cloud.google.com/maps-platform/terms/maps-service-terms) (section 22.2) prohibit use in an app whose main purpose is weather information; Apple WeatherKit, because it needs the paid membership and a server to protect its key on Android; OpenWeather One Call, because it covers only about 8 days.
