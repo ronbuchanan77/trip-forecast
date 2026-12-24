@@ -39,10 +39,10 @@ test('shows the full forecast for a day', async () => {
   expect(screen.getByRole('header', { name: 'Thursday, May 20, 2027' })).toBeOnTheScreen();
   expect(screen.getByText('Rome, Lazio, Italy')).toBeOnTheScreen();
   for (const fact of [
-    'Feels like, 81°',
+    'Feels like, 27°',
     'Chance of rain, 40%',
-    'Rain amount, 0.2 in',
-    'Wind, 10 mph',
+    'Rain amount, 5.1 mm',
+    'Wind, 16 km/h',
     'Humidity, 60%',
     'UV index, 7',
     'Sunset, –',
@@ -56,8 +56,8 @@ test('lists each hour in the destination’s own time', async () => {
   await openFirstDay();
   const hours = screen.getAllByLabelText(/^\d+ [AP]M, /).map((row) => row.props.accessibilityLabel);
   expect(hours).toEqual([
-    '9 AM, Clear, 68°, 10% chance of rain, wind 5 mph',
-    '3 PM, Rain, 77°, 80% chance of rain, wind 10 mph',
+    '9 AM, Clear, 20°, 10% chance of rain, wind 8 km/h',
+    '3 PM, Rain, 25°, 80% chance of rain, wind 16 km/h',
   ]);
 });
 

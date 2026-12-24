@@ -24,25 +24,25 @@ async function createTrip() {
   await press('Add stay');
 }
 
-test('one switch changes every screen to metric, without fetching again, and is remembered', async () => {
+test('one switch changes every screen to imperial, without fetching again, and is remembered', async () => {
   const servers = serve({ visualCrossing: forecast });
   const app = await openApp();
   await createTrip();
-  expect(await screen.findAllByText('77° / 59°')).toHaveLength(2);
+  expect(await screen.findAllByText('25° / 15°')).toHaveLength(2);
   const requests = servers.requests.length;
 
   await testRouter.navigate('/settings');
   await act(async () =>
-    fireEvent(screen.getByRole('switch', { name: 'Use metric units (°C, km/h, mm)' }), 'valueChange', true),
+    fireEvent(screen.getByRole('switch', { name: 'Use metric units (°C, km/h, mm)' }), 'valueChange', false),
   );
   await app.unmount();
 
   await openApp();
   await press(/^Italy/);
-  expect(screen.getAllByText('25° / 15°')).toHaveLength(2);
+  expect(screen.getAllByText('77° / 59°')).toHaveLength(2);
   await press(/^Thursday, May 20/);
-  expect(screen.getByLabelText('Wind, 16 km/h')).toBeOnTheScreen();
-  expect(screen.getByLabelText('Rain amount, 5.1 mm')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Wind, 10 mph')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Rain amount, 0.2 in')).toBeOnTheScreen();
   expect(servers.requests).toHaveLength(requests);
 });
 
@@ -70,7 +70,7 @@ test('shows whether each provider answered last time', async () => {
   await testRouter.back('/');
 
   await createTrip();
-  await screen.findAllByText('77° / 59°');
+  await screen.findAllByText('25° / 15°');
   await testRouter.navigate('/settings');
   expect(screen.getByText('Open-Meteo: did not answer, 12 PM')).toBeOnTheScreen();
   expect(screen.getByText('Visual Crossing: working, 12 PM')).toBeOnTheScreen();
