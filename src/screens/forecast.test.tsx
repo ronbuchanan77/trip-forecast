@@ -102,3 +102,24 @@ test('a day that has passed shows the last forecast saved for it', async () => {
   await press(/^Italy/);
   expect(weatherOn('Friday, May 21')).toBe('Last forecast: Clear, high 77°, low 59°, 0% chance of rain');
 });
+
+test('after a day is inserted, each day shows the forecast for its new date', async () => {
+  serve({
+    visualCrossing: () =>
+      visualCrossingDays({
+        '2027-05-21': { high: 10, low: 0 },
+        '2027-05-22': { high: 20, low: 0 },
+        '2027-05-23': { high: 30, low: 0 },
+      }),
+  });
+  await openApp();
+  await createRomeTrip('Friday, May 21, 2027', 1);
+  await press('Arrange days');
+  await press('Add a day before Friday, May 21, 2027');
+  await press('Add day');
+  await press('Done arranging');
+
+  expect(weatherOn('Friday, May 21')).toContain('high 50°');
+  expect(weatherOn('Saturday, May 22')).toContain('high 68°');
+  expect(weatherOn('Sunday, May 23')).toContain('high 86°');
+});

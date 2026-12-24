@@ -75,7 +75,7 @@ function TripSummary({ trip }: { trip: Trip }) {
               location={day.location}
               onPress={() =>
                 router.push({
-                  pathname: '/trip/[tripId]/day/[dayId]/edit',
+                  pathname: '/trip/[tripId]/day/[dayId]',
                   params: { ...params, dayId: day.id },
                 })
               }

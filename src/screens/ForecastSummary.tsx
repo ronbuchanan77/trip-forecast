@@ -48,7 +48,7 @@ export function describeForecast(forecast: DayForecastView): string {
   return forecast.kind === 'past' ? `Last forecast: ${sentence}` : sentence;
 }
 
-function weatherIn(forecast: DayForecastView): DayWeather | null {
+export function weatherIn(forecast: DayForecastView): DayWeather | null {
   return 'weather' in forecast ? forecast.weather : null;
 }
 
