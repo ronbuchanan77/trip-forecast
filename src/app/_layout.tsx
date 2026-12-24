@@ -3,13 +3,16 @@ import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router/react-naviga
 import { useColorScheme } from 'react-native';
 
 import { TripStoreProvider } from '@/storage/TripStoreProvider';
+import { WeatherProvider } from '@/storage/WeatherProvider';
 
 export default function RootLayout() {
   const dark = useColorScheme() === 'dark';
   return (
     <ThemeProvider value={dark ? DarkTheme : DefaultTheme}>
       <TripStoreProvider>
-        <Stack />
+        <WeatherProvider>
+          <Stack />
+        </WeatherProvider>
       </TripStoreProvider>
     </ThemeProvider>
   );

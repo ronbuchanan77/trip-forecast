@@ -36,17 +36,20 @@ export function Button({ title, onPress, kind = 'primary' }: ButtonProps) {
 interface CardButtonProps {
   /** What a screen reader says for the whole card. */
   label: string;
+  /** Detail a screen reader adds after the label. */
+  value?: string;
   onPress: () => void;
   children: ReactNode;
 }
 
 /** A tappable card, used for rows in lists. */
-export function CardButton({ label, onPress, children }: CardButtonProps) {
+export function CardButton({ label, value, onPress, children }: CardButtonProps) {
   const { colors } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityValue={value ? { text: value } : undefined}
       onPress={onPress}
       style={({ pressed }) => [
         styles.card,
