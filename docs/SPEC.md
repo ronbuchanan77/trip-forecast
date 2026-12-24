@@ -152,7 +152,7 @@ Forecasts are saved by **location and date**, not by day. After a shift, a day c
 ## 7. Data
 
 ```
-Trip       id, name, startDate, createdAt, updatedAt
+Trip       id, name, startDate
 Day        id, tripId, position, locationId, title?, notes?
 Location   id, name, region?, country, latitude, longitude, timeZone
 Forecast   locationId, date, daily values, hourly values, fetchedAt

@@ -1,1 +1,22 @@
-module.exports = { preset: 'jest-expo' };
+// The preset is installed inside the expo package, so resolve it from there.
+const expoPreset = require.resolve('babel-preset-expo', {
+  paths: [require.resolve('expo/package.json')],
+});
+
+module.exports = {
+  projects: [
+    {
+      // Trip rules and storage: plain Node, so these stay fast.
+      displayName: 'logic',
+      testEnvironment: 'node',
+      testMatch: ['<rootDir>/src/{itinerary,storage}/**/*.test.ts'],
+      transform: { '\\.tsx?$': ['babel-jest', { presets: [expoPreset] }] },
+      moduleNameMapper: { '^@/(.*)$': '<rootDir>/src/$1' },
+    },
+    {
+      displayName: 'screens',
+      preset: 'jest-expo',
+      testMatch: ['<rootDir>/src/screens/**/*.test.tsx'],
+    },
+  ],
+};
