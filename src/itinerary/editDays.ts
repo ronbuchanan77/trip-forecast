@@ -26,6 +26,34 @@ export function deleteDay({ startDate, days }: Itinerary, position: number): Iti
   return { startDate, days: days.filter((_, index) => index !== position) };
 }
 
+/** Moves a day to another position. Dates stay in order, so the days between shift by one. */
+export function moveDay({ startDate, days }: Itinerary, from: number, to: number): Itinerary {
+  const rest = days.filter((_, index) => index !== from);
+  return { startDate, days: [...rest.slice(0, to), days[from], ...rest.slice(to)] };
+}
+
+/** Moves the whole trip to start on another date. */
+export function changeStartDate({ days }: Itinerary, startDate: CalendarDate): Itinerary {
+  return { startDate, days };
+}
+
+/**
+ * Where a dragged row lands. It passes each neighbour whose middle its leading edge has crossed,
+ * which feels the same whatever the rows' heights.
+ */
+export function dropPosition(
+  rows: { top: number; height: number }[],
+  from: number,
+  distance: number,
+): number {
+  const top = rows[from].top + distance;
+  const bottom = top + rows[from].height;
+  const middle = (row: { top: number; height: number }) => row.top + row.height / 2;
+  const passedBelow = rows.slice(from + 1).filter((row) => bottom > middle(row)).length;
+  const passedAbove = rows.slice(0, from).filter((row) => top < middle(row)).length;
+  return from + passedBelow - passedAbove;
+}
+
 const blankDayAt = ({ location }: DayDraft): DayDraft => ({
   location,
   title: '',
