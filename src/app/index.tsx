@@ -1,17 +1,19 @@
 import { router, Stack } from 'expo-router';
-import { ScrollView, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { arrangeTrips } from '@/itinerary/tripList';
+import { stopsOf } from '@/itinerary/tripDates';
 import { TripRow } from '@/screens/TripRow';
 import { AppText, Button } from '@/screens/ui';
 import { useToday } from '@/screens/useToday';
+import { WeatherScroll } from '@/screens/WeatherScroll';
 import { useTrips } from '@/storage/TripStoreProvider';
 
 export default function TripListScreen() {
   const { upcoming, past } = arrangeTrips(useTrips(), useToday());
 
   return (
-    <ScrollView contentContainerStyle={styles.content}>
+    <WeatherScroll stops={upcoming.flatMap(({ trip }) => stopsOf(trip))} contentContainerStyle={styles.content}>
       <Stack.Screen options={{ title: 'Trips' }} />
       {upcoming.length + past.length === 0 && <AppText style={styles.empty}>No trips yet</AppText>}
       {upcoming.map(({ trip, countdown }) => (
@@ -26,7 +28,7 @@ export default function TripListScreen() {
       {past.map(({ trip }) => (
         <TripRow key={trip.id} trip={trip} />
       ))}
-    </ScrollView>
+    </WeatherScroll>
   );
 }
 

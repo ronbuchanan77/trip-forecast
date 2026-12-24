@@ -1,4 +1,5 @@
 import type { Condition } from '@/forecast/weather';
+import { calendarDate, dayAndMonth, daysBetween } from '@/itinerary/calendarDate';
 
 export const CONDITION_TEXT: Record<Condition, { icon: string; name: string }> = {
   clear: { icon: '☀️', name: 'Clear' },
@@ -55,4 +56,16 @@ export function rainyDays(share: number): string {
   if (inTen === 0) return 'Rain on fewer than 1 in 10 days';
   if (inTen === 10) return 'Rain on almost every day';
   return `Rain on about ${inTen} in 10 days`;
+}
+
+/** "2:15 PM", "yesterday 6 PM" or "May 18, 6 PM", on the phone's own clock. */
+export function timeAgo(time: number, now: Date): string {
+  const then = new Date(time);
+  const clock = clockTime(
+    `0000-00-00T${String(then.getHours()).padStart(2, '0')}:${String(then.getMinutes()).padStart(2, '0')}`,
+  );
+  const dateOf = (at: Date) => calendarDate(at.getFullYear(), at.getMonth() + 1, at.getDate());
+  const daysAgo = daysBetween(dateOf(then), dateOf(now));
+  if (daysAgo <= 0) return clock;
+  return daysAgo === 1 ? `yesterday ${clock}` : `${dayAndMonth(dateOf(then))}, ${clock}`;
 }

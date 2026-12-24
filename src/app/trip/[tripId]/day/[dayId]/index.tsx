@@ -1,6 +1,6 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
-import { PanResponder, ScrollView, StyleSheet, View } from 'react-native';
+import { PanResponder, StyleSheet, View } from 'react-native';
 
 import { longDate } from '@/itinerary/calendarDate';
 import { placeLabel } from '@/itinerary/location';
@@ -10,8 +10,8 @@ import { TripMissing, useCurrentTrip } from '@/screens/currentTrip';
 import { DayFacts, HourList } from '@/screens/DayWeatherDetail';
 import { ForecastSummary, weatherIn } from '@/screens/ForecastSummary';
 import { AppText, Button } from '@/screens/ui';
-import { useForecast, useHours, useLoadForecasts } from '@/screens/useForecast';
-import { WeatherCredits } from '@/screens/WeatherCredits';
+import { useForecast, useHours } from '@/screens/useForecast';
+import { WeatherScroll } from '@/screens/WeatherScroll';
 
 const SWIPE_DISTANCE = 60;
 
@@ -35,7 +35,6 @@ function DayDetail({ trip, position }: { trip: Trip; position: number }) {
   const forecast = useForecast(stop.location, stop.date);
   const hours = useHours(stop.location, stop.date);
   const weather = weatherIn(forecast);
-  useLoadForecasts([stop]);
 
   const previous = trip.days[position - 1];
   const next = trip.days[position + 1];
@@ -46,7 +45,7 @@ function DayDetail({ trip, position }: { trip: Trip; position: number }) {
 
   return (
     <View style={styles.screen} {...swipe}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <WeatherScroll stops={[stop]} contentContainerStyle={styles.content}>
         <View>
           <AppText accessibilityRole="header" style={styles.date}>
             {longDate(stop.date)}
@@ -83,8 +82,7 @@ function DayDetail({ trip, position }: { trip: Trip; position: number }) {
             <HourList hours={hours} />
           </View>
         )}
-        <WeatherCredits />
-      </ScrollView>
+      </WeatherScroll>
       <View style={styles.pager}>
         <Button
           title="‹ Previous"

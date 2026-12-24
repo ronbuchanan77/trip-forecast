@@ -1,7 +1,7 @@
 import { router, Stack } from 'expo-router';
 import { useTheme } from 'expo-router/react-navigation';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { shortDateRange } from '@/itinerary/calendarDate';
@@ -11,9 +11,8 @@ import { ArrangeDays } from '@/screens/ArrangeDays';
 import { TripMissing, useCurrentTrip } from '@/screens/currentTrip';
 import { DayRow } from '@/screens/DayRow';
 import { AppText, Button } from '@/screens/ui';
-import { useLoadForecasts } from '@/screens/useForecast';
 import { useItineraryEdits } from '@/screens/useItineraryEdits';
-import { WeatherCredits } from '@/screens/WeatherCredits';
+import { WeatherScroll } from '@/screens/WeatherScroll';
 import { useTripStore } from '@/storage/TripStoreProvider';
 
 export default function TripSummaryScreen() {
@@ -31,7 +30,6 @@ function TripSummary({ trip }: { trip: Trip }) {
   const { apply, undo } = useItineraryEdits(trip);
   const [arranging, setArranging] = useState(false);
   const params = { tripId: trip.id };
-  useLoadForecasts(stopsOf(trip));
 
   function deleteTrip() {
     router.dismissTo('/');
@@ -40,7 +38,7 @@ function TripSummary({ trip }: { trip: Trip }) {
 
   return (
     <View style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <WeatherScroll stops={stopsOf(trip)} contentContainerStyle={styles.content}>
         <View style={styles.heading}>
           <View style={styles.title}>
             <AppText accessibilityRole="header" style={styles.name}>
@@ -82,14 +80,13 @@ function TripSummary({ trip }: { trip: Trip }) {
             />
           ))
         )}
-        {trip.days.length > 0 && !arranging && <WeatherCredits />}
         {!arranging && (
           <Button
             title="Add a stay"
             onPress={() => router.push({ pathname: '/trip/[tripId]/stay', params })}
           />
         )}
-      </ScrollView>
+      </WeatherScroll>
       {undo && <UndoBar message={undo.message} onUndo={undo.restore} />}
     </View>
   );
