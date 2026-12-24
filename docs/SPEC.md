@@ -95,7 +95,7 @@ Each model counts as one source. For each date and hour, use only the sources th
 | Forecast | Days 1–10, at least one source has a high and a low | Blended forecast |
 | Early outlook | Day 11 to the horizon, same data test | Forecast labelled "Early outlook – likely to change" |
 | Too early | Past the horizon | "No forecast yet – expected around June 3", plus typical weather |
-| Unavailable | Within the horizon, but no usable or saved data | "Forecast unavailable – pull down to try again" |
+| Unavailable | Within the horizon, but no usable or saved data | "Forecast unavailable" |
 | Past | Date has passed | Last saved forecast labelled "Last forecast", or "No forecast was saved" **[default]** |
 
 - The expected date is `trip date − 14 days`, because the horizon is 15 days including today. Day 16 is not used: only one model reaches it.
