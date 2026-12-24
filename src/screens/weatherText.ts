@@ -1,5 +1,7 @@
 import type { Condition } from '@/forecast/weather';
 import { calendarDate, dayAndMonth, daysBetween } from '@/itinerary/calendarDate';
+import { useUnits } from '@/storage/SettingsProvider';
+import type { Units } from '@/storage/settingsStore';
 
 export const CONDITION_TEXT: Record<Condition, { icon: string; name: string }> = {
   clear: { icon: '☀️', name: 'Clear' },
@@ -15,27 +17,9 @@ export const CONDITION_TEXT: Record<Condition, { icon: string; name: string }> =
 
 const MISSING = '–';
 
-/** "77°" from a temperature in °C. */
-export function temperature(celsius: number | null): string {
-  return celsius === null ? MISSING : `${Math.round((celsius * 9) / 5 + 32)}°`;
-}
-
 /** "40%" */
 export function percent(value: number | null): string {
   return value === null ? MISSING : `${Math.round(value)}%`;
-}
-
-/** "10 mph" from km/h. */
-export function windSpeed(kilometresPerHour: number | null): string {
-  return kilometresPerHour === null ? MISSING : `${Math.round(kilometresPerHour / 1.609344)} mph`;
-}
-
-/** "0.2 in" from millimetres. */
-export function rainfall(millimetres: number | null): string {
-  if (millimetres === null) return MISSING;
-  const inches = millimetres / 25.4;
-  if (inches === 0) return '0 in';
-  return inches < 0.05 ? 'Under 0.1 in' : `${inches.toFixed(1)} in`;
 }
 
 export function wholeNumber(value: number | null): string {
@@ -68,4 +52,42 @@ export function timeAgo(time: number, now: Date): string {
   const daysAgo = daysBetween(dateOf(then), dateOf(now));
   if (daysAgo <= 0) return clock;
   return daysAgo === 1 ? `yesterday ${clock}` : `${dayAndMonth(dateOf(then))}, ${clock}`;
+}
+
+/** Turns stored metric values into text in the user's units. */
+export interface WeatherText {
+  /** "77°" from °C */
+  temperature(celsius: number | null): string;
+  /** "10 mph" from km/h */
+  windSpeed(kilometresPerHour: number | null): string;
+  /** "0.2 in" from mm */
+  rainfall(millimetres: number | null): string;
+}
+
+const shown = (value: number | null, text: (value: number) => string) =>
+  value === null ? MISSING : text(value);
+
+const amount = (value: number, unit: string) => {
+  if (value === 0) return `0 ${unit}`;
+  return value < 0.05 ? `Under 0.1 ${unit}` : `${value.toFixed(1)} ${unit}`;
+};
+
+// Adding 0 turns -0 into 0.
+const degrees = (value: number) => `${Math.round(value) + 0}°`;
+
+const TEXT: Record<Units, WeatherText> = {
+  imperial: {
+    temperature: (value) => shown(value, (celsius) => degrees((celsius * 9) / 5 + 32)),
+    windSpeed: (value) => shown(value, (kmh) => `${Math.round(kmh / 1.609344)} mph`),
+    rainfall: (value) => shown(value, (mm) => amount(mm / 25.4, 'in')),
+  },
+  metric: {
+    temperature: (value) => shown(value, degrees),
+    windSpeed: (value) => shown(value, (kmh) => `${Math.round(kmh)} km/h`),
+    rainfall: (value) => shown(value, (mm) => amount(mm, 'mm')),
+  },
+};
+
+export function useWeatherText(): WeatherText {
+  return TEXT[useUnits().units];
 }

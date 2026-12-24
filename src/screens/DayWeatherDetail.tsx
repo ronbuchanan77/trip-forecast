@@ -5,17 +5,10 @@ import type { DayForecast } from '@/forecast/fetchForecast';
 import type { DayWeather } from '@/forecast/weather';
 
 import { AppText } from './ui';
-import {
-  clockTime,
-  CONDITION_TEXT,
-  percent,
-  rainfall,
-  temperature,
-  wholeNumber,
-  windSpeed,
-} from './weatherText';
+import { clockTime, CONDITION_TEXT, percent, useWeatherText, wholeNumber } from './weatherText';
 
 export function DayFacts({ weather }: { weather: DayWeather }) {
+  const { temperature, rainfall, windSpeed } = useWeatherText();
   const facts = [
     ['Feels like', temperature(weather.feelsLike)],
     ['Chance of rain', percent(weather.rainChance)],
@@ -40,6 +33,7 @@ export function DayFacts({ weather }: { weather: DayWeather }) {
 
 export function HourList({ hours }: { hours: DayForecast['hours'] }) {
   const { colors } = useTheme();
+  const { temperature, windSpeed } = useWeatherText();
   if (hours.length === 0) {
     return <AppText>Hourly detail is not available for this day yet.</AppText>;
   }

@@ -7,12 +7,13 @@ import type { TypicalWeather } from '@/typical/typical';
 
 import { AppText } from './ui';
 import type { DayForecastView } from './useForecast';
-import { CONDITION_TEXT, percent, rainyDays, temperature } from './weatherText';
+import { CONDITION_TEXT, percent, rainyDays, useWeatherText, type WeatherText } from './weatherText';
 
 const EARLY = 'Early outlook – likely to change';
 
 /** One line of weather for a day, or a plain reason why there is none. */
 export function ForecastSummary({ forecast }: { forecast: DayForecastView }) {
+  const { temperature } = useWeatherText();
   const weather = weatherIn(forecast);
   if (!weather) {
     return (
@@ -46,6 +47,7 @@ export function ForecastSummary({ forecast }: { forecast: DayForecastView }) {
 /** Deliberately unlike a forecast: dashed, muted, no icon, and always the word "Typical". */
 function Typical({ typical }: { typical: TypicalWeather }) {
   const { colors } = useTheme();
+  const { temperature } = useWeatherText();
   return (
     <View style={[styles.typical, { borderColor: colors.text }]}>
       <AppText>{`Typical: ${temperature(typical.high)} / ${temperature(typical.low)}`}</AppText>
@@ -57,7 +59,10 @@ function Typical({ typical }: { typical: TypicalWeather }) {
 }
 
 /** The same information as a sentence, for screen readers. */
-export function describeForecast(forecast: DayForecastView): string {
+export function describeForecast(
+  forecast: DayForecastView,
+  { temperature }: WeatherText,
+): string {
   const weather = weatherIn(forecast);
   if (!weather) {
     if (forecast.kind !== 'tooEarly' || !forecast.typical) return reason(forecast);

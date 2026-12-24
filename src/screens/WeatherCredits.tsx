@@ -12,16 +12,21 @@ export function WeatherCredits() {
   return (
     <View style={styles.credits}>
       {SOURCES.map(({ text, url }) => (
-        <AppText
-          key={url}
-          accessibilityRole="link"
-          onPress={() => void Linking.openURL(url)}
-          style={styles.link}
-        >
-          {text}
-        </AppText>
+        <CreditLink key={url} text={text} url={url} />
       ))}
     </View>
+  );
+}
+
+export function CreditLink({ text, url }: { text: string; url: string }) {
+  return (
+    <AppText
+      accessibilityRole="link"
+      onPress={() => void Linking.openURL(url)}
+      style={styles.link}
+    >
+      {text}
+    </AppText>
   );
 }
 
