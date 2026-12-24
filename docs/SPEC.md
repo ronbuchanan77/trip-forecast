@@ -65,11 +65,11 @@ Every day must have a location. Search results show city, region and country so 
 
 ### Sources
 1. **Open-Meteo**, always on, no key: ECMWF (15 days), GFS (16 days), ICON (7.5 days) and GEM (10 days). Later days therefore blend fewer models. A model's day is used only if it covers all 24 hours.
-2. **Visual Crossing**, always on. Without a key it gives 8 days, with hourly detail for the first 2. A free key pasted into Settings extends this to 15 days.
+2. **Visual Crossing**, always on, no key: 8 days, with hourly detail for the first 2. A key would extend this to 15 days, but Open-Meteo covers those, so the app has no key setting.
 
 The app calls both directly; there is no server. Place search uses Open-Meteo's geocoding service, which returns coordinates, region, country and time zone.
 
-Visual Crossing may fill dates past its forecast range with historical statistics. The app must **reject any value that is not a true forecast**, and must not use it as typical weather either, which has its own source below. With a key, each day and hour has a `source` field: accept `fcst`, `obs` and `comb`, and reject `stats` and anything unknown. **Without a key there is no such field**, and asking for later dates returns unmarked statistics. So always ask for the plain forecast, never for particular dates.
+Visual Crossing may fill dates past its forecast range with historical statistics. The app must **reject any value that is not a true forecast**, and must not use it as typical weather either, which has its own source below. **Without a key, statistics are not marked as such** when later dates are asked for. So always ask for the plain forecast, never for particular dates. As a safeguard, if a `source` field ever appears, accept only `fcst`, `obs` and `comb`.
 
 ### Blending
 Each model counts as one source. For each date and hour, use only the sources that returned a value.
@@ -142,7 +142,7 @@ Forecasts are saved by **location and date**, not by day. After a shift, a day c
 
 **Trip editor:** name, start date, stays and place search.
 
-**Settings:** units, Visual Crossing key with a "Test key" button, last result for each provider, export, import, and data credits.
+**Settings:** units, last result for each provider, export, import, and data credits.
 
 **Display**
 - °F, mph and inches by default, with one switch to metric.
@@ -161,7 +161,6 @@ Typical    locationId, date, high, low, rainShare, firstYear, lastYear
 Settings   units
 ```
 
-- The Visual Crossing key is kept in the phone's secure storage, never in the database or an export.
 - **Export** writes all trips to a versioned JSON file through the share sheet. Forecasts and typical weather are not included.
 - **Import** checks the whole file first, then adds its trips as new copies. It never overwrites, and an invalid file changes nothing. **[default]**
 
@@ -169,7 +168,7 @@ Settings   units
 
 ## 8. Technical design
 
-React Native with Expo and TypeScript in strict mode; Expo Router for navigation, `expo-sqlite` for storage, `expo-secure-store` for the key.
+React Native with Expo and TypeScript in strict mode; Expo Router for navigation, `expo-sqlite` for storage.
 
 | Module | Responsibility |
 |---|---|
@@ -210,7 +209,7 @@ The clock and network are passed in, so tests can control them.
 **Data**
 
 14. Export then import reproduces every trip. A damaged file changes nothing.
-15. The Visual Crossing key does not appear in an export.
+15. An export contains only trips: no settings, forecasts or typical weather.
 
 **Typical weather**
 
@@ -249,14 +248,12 @@ All items except 13 are automated. Item 13 and the main flows are also checked o
 | Place search | Live requests confirmed the fields. A search with no matches omits `results`. |
 | Visual Crossing | [15-day forecast counts as one record; 1,000 free records a day](https://www.visualcrossing.com/weather-data-pricing/). [Saving and blending are allowed](https://www.visualcrossing.com/weather-service-terms/). Statistical values are marked [`stats`](https://www.visualcrossing.com/resources/documentation/weather-api/timeline-weather-api/). |
 | Visual Crossing without a key | [Officially supported](https://www.visualcrossing.com/resources/documentation/weather-api/timeline-weather-api/), within fair-use limits per internet address. Live requests confirmed 8 forecast days and no `source` field. |
-| Visual Crossing key | Its terms forbid putting a key inside a mobile app. Each user must paste their own; never ship one in a build. |
 
 **Still to check**
 
 1. Live Open-Meteo forecast samples: which models return rain chance, and what a model returns for the partial day at the end of its range.
-2. A live Visual Crossing sample made with a key.
-3. That Expo Go supports the app's Expo version on both platforms.
-4. Apple's current membership price and TestFlight expiry.
+2. That the app runs in Expo Go on a real iPhone and Android phone. Expo's checker reports it compatible.
+3. Apple's current membership price and TestFlight expiry.
 
 If a check contradicts this spec, update the spec before building on it.
 
