@@ -3,6 +3,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { type ForecastState, forecastState, HORIZON_DAYS, todayAt } from '@/forecast/availability';
 import { type CalendarDate, daysBetween } from '@/itinerary/calendarDate';
 import type { Location } from '@/itinerary/location';
+import type { Stop } from '@/itinerary/tripDates';
 import { useWeatherService } from '@/storage/WeatherProvider';
 
 import { useToday } from './useToday';
@@ -20,11 +21,6 @@ export function useForecast(location: Location, date: CalendarDate): DayForecast
     saved: view.days[date]?.weather ?? null,
   });
   return state.kind === 'unavailable' && view.status === 'loading' ? { kind: 'loading' } : state;
-}
-
-interface Stop {
-  location: Location;
-  date: CalendarDate;
 }
 
 /** Fetches forecasts for the stops that should have one but have none saved. */
