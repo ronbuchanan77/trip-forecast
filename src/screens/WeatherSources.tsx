@@ -1,10 +1,11 @@
 import { useSyncExternalStore } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import type { ProviderResult } from '@/forecast/weatherService';
 import { useWeatherService } from '@/storage/WeatherProvider';
 
-import { AppText } from './ui';
+import { FONT } from './theme';
+import { AppText, Card } from './ui';
 import { CreditLink, WeatherCredits } from './WeatherCredits';
 import { timeAgo } from './weatherText';
 
@@ -18,7 +19,7 @@ export function WeatherSources() {
   const service = useWeatherService();
   const results = useSyncExternalStore(service.subscribe, service.providerResults);
   return (
-    <View style={styles.section}>
+    <Card style={styles.section}>
       <AppText accessibilityRole="header" style={styles.heading}>
         Weather sources
       </AppText>
@@ -35,7 +36,7 @@ export function WeatherSources() {
         text="Open-Meteo’s licence, CC BY 4.0"
         url="https://creativecommons.org/licenses/by/4.0/"
       />
-    </View>
+    </Card>
   );
 }
 
@@ -47,5 +48,5 @@ function describe(result: ProviderResult | undefined): string {
 
 const styles = StyleSheet.create({
   section: { gap: 10 },
-  heading: { fontSize: 20, fontWeight: '700' },
+  heading: { fontFamily: FONT.signBold, fontSize: 24, lineHeight: 29 },
 });

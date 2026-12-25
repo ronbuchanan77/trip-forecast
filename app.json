@@ -24,7 +24,9 @@
     "scheme": "tripforecast",
     "plugins": [
       "expo-router",
-      "expo-sqlite"
+      "expo-sqlite",
+      "expo-font",
+      "expo-asset"
     ],
     "experiments": {
       "typedRoutes": true

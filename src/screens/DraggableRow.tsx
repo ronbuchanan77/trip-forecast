@@ -1,8 +1,8 @@
-import { useTheme } from 'expo-router/react-navigation';
 import { type ReactNode, useState } from 'react';
 import { Animated, type LayoutRectangle, StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 
+import { usePalette } from './theme';
 import { AppText } from './ui';
 
 interface Props {
@@ -19,7 +19,7 @@ interface Props {
 
 /** A card that follows the user's finger when dragged by its handle. */
 export function DraggableRow({ gestureId, isTarget, onLayout, onDrag, onDrop, children }: Props) {
-  const { colors } = useTheme();
+  const palette = usePalette();
   const [offset] = useState(() => new Animated.Value(0));
   const [dragging, setDragging] = useState(false);
 
@@ -45,7 +45,7 @@ export function DraggableRow({ gestureId, isTarget, onLayout, onDrag, onDrop, ch
       onLayout={({ nativeEvent }) => onLayout(nativeEvent.layout)}
       style={[
         styles.row,
-        { backgroundColor: colors.card, borderColor: isTarget ? colors.primary : colors.border },
+        { backgroundColor: palette.card, borderColor: isTarget ? palette.accent : palette.card },
         { transform: [{ translateY: offset }] },
         dragging && styles.dragging,
       ]}
@@ -54,7 +54,7 @@ export function DraggableRow({ gestureId, isTarget, onLayout, onDrag, onDrop, ch
       <GestureDetector gesture={pan}>
         {/* Screen readers use the Move up and Move down buttons instead. */}
         <View collapsable={false} aria-hidden style={styles.handle}>
-          <AppText style={styles.grip}>≡</AppText>
+          <AppText muted style={styles.grip}>≡</AppText>
         </View>
       </GestureDetector>
     </Animated.View>
@@ -62,9 +62,9 @@ export function DraggableRow({ gestureId, isTarget, onLayout, onDrag, onDrop, ch
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', borderWidth: 2, borderRadius: 14 },
+  row: { flexDirection: 'row', borderWidth: 2, borderRadius: 22 },
   dragging: { zIndex: 1, elevation: 8, opacity: 0.9 },
   content: { flex: 1, paddingTop: 14, paddingLeft: 16 },
   handle: { width: 52, alignItems: 'center', justifyContent: 'center' },
-  grip: { fontSize: 28 },
+  grip: { fontSize: 28, lineHeight: 34 },
 });

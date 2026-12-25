@@ -46,7 +46,7 @@ test('a day too far ahead shows typical weather that cannot be mistaken for a fo
   expect(screen.getAllByText('Rain on about 3 in 10 days')).toHaveLength(2);
   expect(screen.getByText('No forecast yet – expected around June 4')).toBeOnTheScreen();
   expect(StyleSheet.flatten(typical.parent!.props.style)).toMatchObject({ borderStyle: 'dashed' });
-  expect(screen.queryByText(/☀️|⛅|☁️|🌧️|🌦️/u)).toBeNull();
+  expect(screen.queryByTestId('weather-art', { includeHiddenElements: true })).toBeNull();
   expect(
     screen.getByRole('button', { name: /^Friday, June 18/ }).props.accessibilityValue.text,
   ).toBe(

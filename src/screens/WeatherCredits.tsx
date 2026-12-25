@@ -21,6 +21,7 @@ export function WeatherCredits() {
 export function CreditLink({ text, url }: { text: string; url: string }) {
   return (
     <AppText
+      muted
       accessibilityRole="link"
       onPress={() => void Linking.openURL(url)}
       style={styles.link}

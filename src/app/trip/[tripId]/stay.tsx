@@ -1,10 +1,11 @@
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import type { Place } from '@/itinerary/location';
 import { addStay } from '@/itinerary/stay';
 import type { Trip } from '@/itinerary/trip';
+import { AppSwitch } from '@/screens/AppSwitch';
 import { TripMissing, useCurrentTrip } from '@/screens/currentTrip';
 import { PlaceField } from '@/screens/PlaceField';
 import { TextField } from '@/screens/TextField';
@@ -56,7 +57,7 @@ function AddStayForm({ trip }: { trip: Trip }) {
       />
       <View style={styles.switchRow}>
         <AppText style={styles.switchLabel}>Add departure day</AppText>
-        <Switch
+        <AppSwitch
           accessibilityLabel="Add departure day"
           value={departureDay}
           onValueChange={setDepartureDay}

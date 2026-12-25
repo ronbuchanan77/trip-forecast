@@ -1,11 +1,27 @@
-import { useTheme } from 'expo-router/react-navigation';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, type TextProps } from 'react-native';
+import {
+  Pressable,
+  type StyleProp,
+  StyleSheet,
+  Text,
+  type TextProps,
+  View,
+  type ViewStyle,
+} from 'react-native';
 
-/** Text in the current light or dark theme's colour. */
-export function AppText({ style, ...props }: TextProps) {
-  const { colors } = useTheme();
-  return <Text style={[styles.text, { color: colors.text }, style]} {...props} />;
+import { FONT, usePalette } from './theme';
+
+interface AppTextProps extends TextProps {
+  /** Supporting text, in a quieter colour. */
+  muted?: boolean;
+}
+
+/** Text in the app's font and the current light or dark theme's colour. */
+export function AppText({ style, muted = false, ...props }: AppTextProps) {
+  const palette = usePalette();
+  return (
+    <Text style={[styles.text, { color: muted ? palette.muted : palette.text }, style]} {...props} />
+  );
 }
 
 interface ButtonProps {
@@ -13,14 +29,19 @@ interface ButtonProps {
   /** What a screen reader says, when the title alone is not clear. */
   label?: string;
   onPress: () => void;
-  kind?: 'primary' | 'plain' | 'danger';
+  /** `plain` is text alone; `quiet` is a tinted pill for actions beside others. */
+  kind?: 'primary' | 'quiet' | 'plain' | 'danger';
   disabled?: boolean;
 }
 
 export function Button({ title, label, onPress, kind = 'primary', disabled = false }: ButtonProps) {
-  const { colors } = useTheme();
-  const primary = kind === 'primary';
-  const textColor = primary ? '#fff' : kind === 'danger' ? colors.notification : colors.primary;
+  const palette = usePalette();
+  const textColor = {
+    primary: palette.onAccent,
+    quiet: palette.link,
+    plain: palette.link,
+    danger: palette.danger,
+  }[kind];
   return (
     <Pressable
       accessibilityRole="button"
@@ -29,7 +50,8 @@ export function Button({ title, label, onPress, kind = 'primary', disabled = fal
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
-        primary && styles.primary,
+        kind === 'primary' && { backgroundColor: palette.accent },
+        kind === 'quiet' && [styles.quiet, { backgroundColor: palette.tint }],
         disabled && styles.disabled,
         pressed && styles.pressed,
       ]}
@@ -39,18 +61,25 @@ export function Button({ title, label, onPress, kind = 'primary', disabled = fal
   );
 }
 
+/** A plain surface that groups related things. */
+export function Card({ style, children }: { style?: StyleProp<ViewStyle>; children: ReactNode }) {
+  const { card } = usePalette();
+  return <View style={[styles.card, { backgroundColor: card }, style]}>{children}</View>;
+}
+
 interface CardButtonProps {
   /** What a screen reader says for the whole card. */
   label: string;
   /** Detail a screen reader adds after the label. */
   value?: string;
   onPress: () => void;
+  style?: StyleProp<ViewStyle>;
   children: ReactNode;
 }
 
 /** A tappable card, used for rows in lists. */
-export function CardButton({ label, value, onPress, children }: CardButtonProps) {
-  const { colors } = useTheme();
+export function CardButton({ label, value, onPress, style, children }: CardButtonProps) {
+  const { card } = usePalette();
   return (
     <Pressable
       accessibilityRole="button"
@@ -59,7 +88,8 @@ export function CardButton({ label, value, onPress, children }: CardButtonProps)
       onPress={onPress}
       style={({ pressed }) => [
         styles.card,
-        { backgroundColor: colors.card, borderColor: colors.border },
+        { backgroundColor: card },
+        style,
         pressed && styles.pressed,
       ]}
     >
@@ -69,18 +99,18 @@ export function CardButton({ label, value, onPress, children }: CardButtonProps)
 }
 
 const styles = StyleSheet.create({
-  text: { fontSize: 17 },
+  text: { fontFamily: FONT.regular, fontSize: 17, lineHeight: 23 },
   button: {
-    minHeight: 48,
+    minHeight: 50,
     paddingHorizontal: 20,
     paddingVertical: 12,
-    borderRadius: 12,
+    borderRadius: 25,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  card: { padding: 16, gap: 4, borderWidth: 1, borderRadius: 14 },
-  primary: { backgroundColor: '#0060df' },
+  quiet: { minHeight: 48, paddingHorizontal: 18 },
+  card: { padding: 18, gap: 4, borderRadius: 22 },
   disabled: { opacity: 0.35 },
   pressed: { opacity: 0.6 },
-  buttonText: { fontSize: 17, fontWeight: '600' },
+  buttonText: { fontFamily: FONT.bold, fontSize: 17 },
 });

@@ -1,9 +1,9 @@
-import { useTheme } from 'expo-router/react-navigation';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { calendarDate, type CalendarDate, longDate, monthAndYear } from '@/itinerary/calendarDate';
 
+import { FONT, usePalette } from './theme';
 import { AppText } from './ui';
 
 interface Props {
@@ -14,7 +14,7 @@ interface Props {
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 
 export function MonthCalendar({ selected, onSelect }: Props) {
-  const { colors } = useTheme();
+  const { accent, onAccent } = usePalette();
   const [year, month] = selected.split('-').map(Number);
   const [monthsAhead, setMonthsAhead] = useState(0);
   const shown = calendarDate(year, month + monthsAhead, 1);
@@ -42,7 +42,7 @@ export function MonthCalendar({ selected, onSelect }: Props) {
       <View style={styles.grid}>
         {WEEKDAYS.map((day) => (
           <View key={day} style={styles.cell} aria-hidden>
-            <AppText style={styles.weekday}>{day}</AppText>
+            <AppText muted style={styles.weekday}>{day}</AppText>
           </View>
         ))}
         {cells.map((date, index) =>
@@ -55,9 +55,13 @@ export function MonthCalendar({ selected, onSelect }: Props) {
               accessibilityLabel={longDate(date)}
               accessibilityState={{ selected: date === selected }}
               onPress={() => select(date)}
-              style={[styles.cell, date === selected && { backgroundColor: colors.primary }]}
+              style={styles.cell}
             >
-              <AppText style={date === selected && styles.selected}>{Number(date.slice(8))}</AppText>
+              <View style={[styles.date, date === selected && { backgroundColor: accent }]}>
+                <AppText style={date === selected && [styles.selected, { color: onAccent }]}>
+                  {Number(date.slice(8))}
+                </AppText>
+              </View>
             </Pressable>
           ),
         )}
@@ -76,17 +80,23 @@ function ArrowButton({ label, arrow, onPress }: { label: string; arrow: string; 
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  month: { fontWeight: '600' },
+  month: { fontFamily: FONT.sign, fontSize: 22, lineHeight: 27 },
   arrow: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
-  arrowText: { fontSize: 28 },
+  arrowText: { fontSize: 30, lineHeight: 36 },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   cell: {
     width: `${100 / 7}%`,
     minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 22,
   },
-  weekday: { fontSize: 13, opacity: 0.7 },
-  selected: { color: '#fff', fontWeight: '700' },
+  date: {
+    minWidth: 42,
+    minHeight: 42,
+    borderRadius: 21,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  weekday: { fontFamily: FONT.medium, fontSize: 14 },
+  selected: { fontFamily: FONT.bold },
 });
