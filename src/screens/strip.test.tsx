@@ -43,7 +43,7 @@ test('previews each day: forecast, nothing yet, and typical weather marked as su
   await addTrip('Italy', 'Monday, May 31, 2027', 4);
 
   expect(stripOf('Italy')).toBe(
-    'Mon, no forecast; Tue, no forecast; Wed, Rain, 86°; Thu, no forecast; Fri, typical 77°',
+    'Mon, no forecast; Tue, no forecast; Wed, Rain, 30°; Thu, no forecast; Fri, typical 25°',
   );
   expect(screen.getAllByText('Typical')).toHaveLength(1);
 });
@@ -56,7 +56,7 @@ test('a long trip previews its next five days and counts the rest', async () => 
   await addTrip('Italy', 'Tuesday, May 18, 2027', 9);
 
   // Two days have passed, five are shown, three are left.
-  expect(stripOf('Italy')).toMatch(/^Thu, Clear, 86°; Fri, Clear, 86°; Sat, /);
+  expect(stripOf('Italy')).toMatch(/^Thu, Clear, 30°; Fri, Clear, 30°; Sat, /);
   expect(screen.getByText('+3')).toBeOnTheScreen();
 });
 

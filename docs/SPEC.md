@@ -145,7 +145,7 @@ Forecasts are saved by **location and date**, not by day. After a shift, a day c
 **Settings:** units, last result for each provider, export, import, and data credits.
 
 **Display**
-- °F, mph and inches by default, with one switch to metric.
+- Metric by default (°C, km/h and mm), with one switch to °F, mph and inches.
 - Light and dark mode follow the phone.
 - Every screen that shows weather links to its sources: "Weather data by Open-Meteo.com", and "Visual Crossing" when it is part of the blend. Both require this near the data. Settings also links the licence and says the data has been blended.
 - Support large text and screen readers. Never use colour alone to convey meaning. Give drag-to-reorder a "Move up / Move down" alternative.
