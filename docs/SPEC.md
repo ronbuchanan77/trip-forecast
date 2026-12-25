@@ -229,13 +229,13 @@ All items except 13 are automated. Item 13 and the main flows are also checked o
 5. **Second provider and backup:** Visual Crossing, Settings, export and import.
 6. **Release:** accessibility, real-phone testing, installable builds.
 
-**Installation:** develop free in Expo Go. Android then installs directly. A lasting iPhone install needs Apple's $99/year membership and TestFlight, to be bought only once the app has proved useful. TestFlight builds expire after 90 days **[verify]**, so the app needs a fresh upload about four times a year.
+**Installation:** develop free in Expo Go. Android then installs directly. A lasting iPhone install needs Apple's [$99/year membership](https://developer.apple.com/programs/whats-included/) and TestFlight, to be bought only once the app has proved useful. TestFlight builds expire after [90 days](https://developer.apple.com/help/app-store-connect/test-a-beta-version/testflight-overview/), so the app needs a fresh upload about four times a year.
 
 **Running cost:** $0 for weather data in personal use. Releasing publicly would mean rechecking every provider's terms, because Open-Meteo's free service is for non-commercial use only.
 
 ## 11. Checks on outside services
 
-**Confirmed from the providers' documentation, December 24, 2026**
+**Confirmed from the providers' documentation and live requests, December 24–25, 2026**
 
 | Check | Finding |
 |---|---|
@@ -243,7 +243,11 @@ All items except 13 are automated. Item 13 and the main flows are also checked o
 | Open-Meteo limits | [Under 10,000 calls a day, 5,000 an hour and 600 a minute](https://open-meteo.com/en/terms), counted by internet address. [Over 10 variables or 2 weeks counts as more than one call](https://open-meteo.com/en/pricing). |
 | Open-Meteo use | Free for private apps with no subscriptions or advertising |
 | Open-Meteo credit | [CC BY 4.0](https://open-meteo.com/en/licence): a link next to the data, a link to the licence, and a note that data was changed |
-| Rain chance | Comes from groups of model runs, not from each single model |
+| Rain chance | Comes from groups of model runs. A live request returned different values for each of the four models. |
+| Full days per model | In a live request just after midnight UTC for Rome: ECMWF 14, GFS 15, ICON 7, GEM 9. So day 15 comes from GFS alone. |
+| End of a model's range | The last, partial day has hourly values but no daily high or low. GFS and GEM still send rain chance for later days, and every model sends sunrise and sunset, so those alone do not make a day. |
+| UV index | GFS only |
+| Requests at once | The historical service refused some requests with "Too many concurrent requests". No limit is documented, so the app sends each service at most two at a time. |
 | Historical data | [ERA5 from 1940, about 5 days behind](https://open-meteo.com/en/docs/historical-weather-api). A live request for 2016–2025 returned every day. |
 | Place search | Live requests confirmed the fields. A search with no matches omits `results`. |
 | Visual Crossing | [15-day forecast counts as one record; 1,000 free records a day](https://www.visualcrossing.com/weather-data-pricing/). [Saving and blending are allowed](https://www.visualcrossing.com/weather-service-terms/). Statistical values are marked [`stats`](https://www.visualcrossing.com/resources/documentation/weather-api/timeline-weather-api/). |
@@ -251,9 +255,9 @@ All items except 13 are automated. Item 13 and the main flows are also checked o
 
 **Still to check**
 
-1. Live Open-Meteo forecast samples: which models return rain chance, and what a model returns for the partial day at the end of its range.
-2. That the app runs in Expo Go on a real iPhone and Android phone. Expo's checker reports it compatible.
-3. Apple's current membership price and TestFlight expiry.
+That the app runs in Expo Go on a real iPhone and Android phone. Expo's checker reports it compatible.
+
+Real replies are saved as test data in `src/forecast/fixtures/` and `src/typical/fixtures/`. `visualCrossingLaterDates.json` shows past averages arriving with nothing to mark them.
 
 If a check contradicts this spec, update the spec before building on it.
 

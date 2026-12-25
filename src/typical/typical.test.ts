@@ -1,3 +1,4 @@
+import romeJune from './fixtures/romeJune.json';
 import { fetchTypical } from './typical';
 
 const place = { latitude: 41.89, longitude: 12.51, timeZone: 'Europe/Rome' };
@@ -82,4 +83,25 @@ test('a week too recent for the records to be complete is not used', async () =>
   const service = pastWeather(() => ({ high: 5, low: 0, rain: 0 }));
   await fetchTypical(place, ['2028-05-01'], '2027-05-08', service.getJson);
   expect(service.asked[9]).toEqual({ from: '2026-04-28', to: '2026-05-04' });
+});
+
+test('real records: Rome in mid-June', async () => {
+  // The real service's readings for June 15–21, 2016–2025.
+  const { daily } = romeJune;
+  const readings = new Map(
+    daily.time.map((date, row) => [
+      date,
+      {
+        high: daily.temperature_2m_max[row],
+        low: daily.temperature_2m_min[row],
+        rain: daily.precipitation_sum[row],
+      },
+    ]),
+  );
+  const service = pastWeather((date) => readings.get(date)!);
+  const typical = (await fetchTypical(place, ['2026-06-18'], '2026-05-01', service.getJson))['2026-06-18'];
+
+  expect(typical.high).toBeCloseTo(30.25, 2);
+  expect(typical.low).toBeCloseTo(18.05, 2);
+  expect(typical.rainShare).toBeCloseTo(6 / 70);
 });

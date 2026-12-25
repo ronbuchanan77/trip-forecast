@@ -58,12 +58,14 @@ function isDue(service: WeatherService, { location, forecastable }: LocationDate
   return stale || forecastable.some((date) => !days[date]);
 }
 
+/** Finishes when the forecasts are in. Past averages are an extra, so they arrive in their own time. */
 async function updateWeather(service: WeatherService, stops: Stop[], wanted: typeof isDue) {
+  const locations = byLocation(stops);
+  locations.forEach(({ location, tooFar }) => void service.loadTypical(location, tooFar));
   await Promise.all(
-    byLocation(stops).flatMap((dates) => [
-      dates.forecastable.length > 0 && wanted(service, dates) && service.refresh(dates.location),
-      service.loadTypical(dates.location, dates.tooFar),
-    ]),
+    locations
+      .filter((dates) => dates.forecastable.length > 0 && wanted(service, dates))
+      .map(({ location }) => service.refresh(location)),
   );
 }
 
