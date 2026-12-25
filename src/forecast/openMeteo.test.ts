@@ -1,3 +1,4 @@
+import rome from './fixtures/openMeteoRome.json';
 import { fetchOpenMeteo } from './openMeteo';
 
 const place = { latitude: 41.89, longitude: 12.51, timeZone: 'Europe/Rome' };
@@ -61,4 +62,22 @@ test('days are the destination’s days, for the whole forecast range', async ()
 
 test('a reply that is not a forecast is an error', async () => {
   await expect(fetchOpenMeteo(place, async () => ({ error: true }))).rejects.toThrow();
+});
+
+test('a real reply: each model covers only its own full days', async () => {
+  const sources = await fetchOpenMeteo(place, async () => rome);
+
+  // ECMWF, GFS, ICON and GEM. GFS and GEM also send rain chances for later days,
+  // which must not turn into days of their own.
+  expect(sources.map(({ days }) => Object.keys(days).at(-1))).toEqual([
+    '2027-01-07',
+    '2027-01-08',
+    '2026-12-31',
+    '2027-01-02',
+  ]);
+  for (const { days, hours } of sources) {
+    expect(Object.keys(days)[0]).toBe('2026-12-25');
+    expect(Object.values(days).every(({ high, low, rainChance }) => ![high, low, rainChance].includes(null))).toBe(true);
+    expect(Object.keys(hours)[0]).toBe('2026-12-25T00:00');
+  }
 });

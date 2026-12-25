@@ -133,3 +133,26 @@ test('offline, says so and how old the forecast is, and the trip can still be ed
   await press('Done arranging');
   expect(screen.getAllByText('68° / 50°')).toHaveLength(1);
 });
+
+test('pulling down does not wait for past averages', async () => {
+  let answer = (_: unknown) => {};
+  const slowReply = new Promise((resolve) => (answer = resolve));
+  serve({}); // the first try fails, so pulling down tries again
+  await openApp();
+  await press('New trip');
+  await user.type(screen.getByLabelText('Trip name'), 'Italy');
+  await press('Next month');
+  await press('Wednesday, June 30, 2027');
+  await press('Save');
+  await press('Add a stay');
+  await pickPlace('Rome');
+  await press('Add stay');
+
+  const servers = serve({ pastWeather: () => slowReply });
+  await act(async () => {
+    screen.getByTestId('weather-scroll').props.refreshControl.props.onRefresh();
+  });
+  expect(servers.count('pastWeather')).toBeGreaterThan(0);
+  expect(screen.getByTestId('weather-scroll').props.refreshControl.props.refreshing).toBe(false);
+  await act(async () => answer({}));
+});
