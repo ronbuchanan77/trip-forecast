@@ -6,6 +6,8 @@ import { BarlowSemiCondensed_700Bold } from '@expo-google-fonts/barlow-semi-cond
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { ThemeProvider } from 'expo-router/react-navigation';
+import * as SplashScreen from 'expo-splash-screen';
+import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
@@ -28,10 +30,19 @@ const HEADER = {
   headerBackTitleStyle: { fontFamily: FONT.medium },
 };
 
+// Without this, a blank screen would show between the splash screen and the fonts loading.
+void SplashScreen.preventAutoHideAsync();
+
 export default function RootLayout() {
   const theme = navigationTheme(useColorScheme() === 'dark');
   const [fontsLoaded, fontsFailed] = useFonts(FONTS);
-  if (!fontsLoaded && !fontsFailed) return null;
+  const ready = fontsLoaded || fontsFailed !== null;
+
+  useEffect(() => {
+    if (ready) SplashScreen.hide();
+  }, [ready]);
+
+  if (!ready) return null;
 
   return (
     <ThemeProvider value={theme}>
