@@ -1,5 +1,4 @@
 import { router, Stack } from 'expo-router';
-import { useTheme } from 'expo-router/react-navigation';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,6 +11,7 @@ import { ArrangeDays } from '@/screens/ArrangeDays';
 import { TripMissing, useCurrentTrip } from '@/screens/currentTrip';
 import { DayRow } from '@/screens/DayRow';
 import { StartDateSheet } from '@/screens/StartDateSheet';
+import { FONT, usePalette } from '@/screens/theme';
 import { AppText, Button } from '@/screens/ui';
 import { useItineraryEdits } from '@/screens/useItineraryEdits';
 import { WeatherScroll } from '@/screens/WeatherScroll';
@@ -52,11 +52,11 @@ function TripSummary({ trip }: { trip: Trip }) {
             <AppText accessibilityRole="header" style={styles.name}>
               {trip.name}
             </AppText>
-            <AppText>{shortDateRange(trip.startDate, endDate(trip))}</AppText>
+            <AppText muted>{shortDateRange(trip.startDate, endDate(trip))}</AppText>
           </View>
           <Button
             title="Edit"
-            kind="plain"
+            kind="quiet"
             onPress={() => router.push({ pathname: '/trip/[tripId]/edit', params })}
           />
         </View>
@@ -67,15 +67,11 @@ function TripSummary({ trip }: { trip: Trip }) {
           {trip.days.length > 0 && (
             <Button
               title={arranging ? 'Done arranging' : 'Arrange days'}
-              kind="plain"
+              kind="quiet"
               onPress={() => setArranging(!arranging)}
             />
           )}
-          <Button
-            title="Change start date"
-            kind="plain"
-            onPress={() => setChangingStart(true)}
-          />
+          <Button title="Change start date" kind="quiet" onPress={() => setChangingStart(true)} />
         </View>
         {arranging ? (
           <ArrangeDays trip={trip} onChange={apply} onDeleteTrip={deleteTrip} />
@@ -115,13 +111,13 @@ function TripSummary({ trip }: { trip: Trip }) {
 }
 
 function UndoBar({ message, onUndo }: { message: string; onUndo: () => void }) {
-  const { colors } = useTheme();
+  const { card, border } = usePalette();
   const { bottom } = useSafeAreaInsets();
   return (
     <View
       style={[
         styles.undo,
-        { paddingBottom: bottom + 6, backgroundColor: colors.card, borderColor: colors.border },
+        { paddingBottom: bottom + 6, backgroundColor: card, borderColor: border },
       ]}
     >
       <AppText accessibilityLiveRegion="polite" style={styles.undoMessage}>
@@ -136,9 +132,9 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { padding: 20, gap: 12 },
   heading: { flexDirection: 'row', alignItems: 'center' },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -20 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 6 },
   title: { flex: 1, gap: 2 },
-  name: { fontSize: 24, fontWeight: '700' },
+  name: { fontFamily: FONT.signBold, fontSize: 36, lineHeight: 41 },
   undo: {
     flexDirection: 'row',
     alignItems: 'center',

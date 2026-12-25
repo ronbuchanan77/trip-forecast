@@ -8,8 +8,9 @@ import type { Trip } from '@/itinerary/trip';
 import { stopsOf } from '@/itinerary/tripDates';
 import { TripMissing, useCurrentTrip } from '@/screens/currentTrip';
 import { DayFacts, HourList } from '@/screens/DayWeatherDetail';
-import { ForecastSummary, weatherIn } from '@/screens/ForecastSummary';
-import { AppText, Button } from '@/screens/ui';
+import { ForecastHero, weatherIn } from '@/screens/ForecastSummary';
+import { FONT } from '@/screens/theme';
+import { AppText, Button, Card } from '@/screens/ui';
 import { useForecast, useHours } from '@/screens/useForecast';
 import { WeatherScroll } from '@/screens/WeatherScroll';
 
@@ -50,10 +51,10 @@ function DayDetail({ trip, position }: { trip: Trip; position: number }) {
           <AppText accessibilityRole="header" style={styles.date}>
             {longDate(stop.date)}
           </AppText>
-          <AppText>{placeLabel(stop.location)}</AppText>
+          <AppText muted>{placeLabel(stop.location)}</AppText>
           {day.title !== '' && <AppText style={styles.title}>{day.title}</AppText>}
         </View>
-        <ForecastSummary forecast={forecast} />
+        <ForecastHero forecast={forecast} />
         {forecast.kind === 'tooEarly' && forecast.typical && (
           <AppText>
             {`Not a forecast. Average for this time of year, based on ${forecast.typical.firstYear}–${forecast.typical.lastYear}.`}
@@ -61,14 +62,14 @@ function DayDetail({ trip, position }: { trip: Trip; position: number }) {
         )}
         {weather && <DayFacts weather={weather} />}
         {day.notes !== '' && (
-          <View>
+          <Card>
             <AppText style={styles.heading}>Notes</AppText>
             <AppText>{day.notes}</AppText>
-          </View>
+          </Card>
         )}
         <Button
           title="Edit day"
-          kind="plain"
+          kind="quiet"
           onPress={() =>
             router.push({
               pathname: '/trip/[tripId]/day/[dayId]/edit',
@@ -77,7 +78,7 @@ function DayDetail({ trip, position }: { trip: Trip; position: number }) {
           }
         />
         {weather && (
-          <View>
+          <View style={styles.hours}>
             <AppText style={styles.heading}>Hour by hour</AppText>
             <HourList hours={hours} />
           </View>
@@ -124,8 +125,9 @@ function useSwipe({ onLeft, onRight }: { onLeft: () => void; onRight: () => void
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { padding: 20, gap: 18 },
-  date: { fontSize: 22, fontWeight: '700' },
-  title: { fontWeight: '600', marginTop: 4 },
-  heading: { fontWeight: '700', marginBottom: 6 },
+  date: { fontFamily: FONT.signBold, fontSize: 30, lineHeight: 36 },
+  title: { fontFamily: FONT.bold, marginTop: 4 },
+  heading: { fontFamily: FONT.signBold, fontSize: 24, lineHeight: 29 },
+  hours: { gap: 10 },
   pager: { flexDirection: 'row', justifyContent: 'space-between', paddingBottom: 12 },
 });

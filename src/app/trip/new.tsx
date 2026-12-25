@@ -5,7 +5,8 @@ import { ScrollView, StyleSheet } from 'react-native';
 import { phoneToday } from '@/itinerary/calendarDate';
 import { MonthCalendar } from '@/screens/MonthCalendar';
 import { NameField } from '@/screens/NameField';
-import { AppText, Button } from '@/screens/ui';
+import { FONT } from '@/screens/theme';
+import { AppText, Button, Card } from '@/screens/ui';
 import { useTripName } from '@/screens/useTripName';
 import { useTripStore } from '@/storage/TripStoreProvider';
 
@@ -27,7 +28,9 @@ export default function NewTripScreen() {
       <Stack.Screen options={{ title: 'New trip' }} />
       <NameField {...name.field} />
       <AppText style={styles.label}>Start date</AppText>
-      <MonthCalendar selected={startDate} onSelect={setStartDate} />
+      <Card style={styles.calendar}>
+        <MonthCalendar selected={startDate} onSelect={setStartDate} />
+      </Card>
       <Button title="Save" onPress={save} />
     </ScrollView>
   );
@@ -35,5 +38,6 @@ export default function NewTripScreen() {
 
 const styles = StyleSheet.create({
   content: { padding: 20, gap: 16 },
-  label: { fontWeight: '600' },
+  label: { fontFamily: FONT.bold, marginBottom: -10 },
+  calendar: { padding: 10 },
 });

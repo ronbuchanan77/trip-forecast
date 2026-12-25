@@ -1,10 +1,11 @@
-import { useTheme } from 'expo-router/react-navigation';
 import { StyleSheet, View } from 'react-native';
 
 import type { DayForecast } from '@/forecast/fetchForecast';
 import type { DayWeather } from '@/forecast/weather';
 
-import { AppText } from './ui';
+import { CabinWindow } from './CabinWindow';
+import { FONT, usePalette } from './theme';
+import { AppText, Card } from './ui';
 import { clockTime, CONDITION_TEXT, percent, useWeatherText, wholeNumber } from './weatherText';
 
 export function DayFacts({ weather }: { weather: DayWeather }) {
@@ -20,30 +21,29 @@ export function DayFacts({ weather }: { weather: DayWeather }) {
     ['Sunset', clockTime(weather.sunset)],
   ];
   return (
-    <View style={styles.facts}>
+    <Card style={styles.facts}>
       {facts.map(([name, value]) => (
         <View key={name} accessible accessibilityLabel={`${name}, ${value}`} style={styles.fact}>
-          <AppText style={styles.factName}>{name}</AppText>
+          <AppText muted style={styles.factName}>{name}</AppText>
           <AppText style={styles.factValue}>{value}</AppText>
         </View>
       ))}
-    </View>
+    </Card>
   );
 }
 
 export function HourList({ hours }: { hours: DayForecast['hours'] }) {
-  const { colors } = useTheme();
+  const { border } = usePalette();
   const { temperature, windSpeed } = useWeatherText();
   if (hours.length === 0) {
     return <AppText>Hourly detail is not available for this day yet.</AppText>;
   }
   return (
-    <View>
-      {hours.map(({ time, weather }) => {
-        const condition = weather.condition && CONDITION_TEXT[weather.condition];
+    <Card style={styles.hours}>
+      {hours.map(({ time, weather }, index) => {
         const spoken = [
           clockTime(time),
-          condition && condition.name,
+          weather.condition && CONDITION_TEXT[weather.condition],
           temperature(weather.temperature),
           weather.rainChance !== null && `${percent(weather.rainChance)} chance of rain`,
           weather.wind !== null && `wind ${windSpeed(weather.wind)}`,
@@ -53,35 +53,35 @@ export function HourList({ hours }: { hours: DayForecast['hours'] }) {
             key={time}
             accessible
             accessibilityLabel={spoken.filter(Boolean).join(', ')}
-            style={[styles.hour, { borderColor: colors.border }]}
+            style={[styles.hour, index > 0 && styles.nextHour, { borderColor: border }]}
           >
             <AppText style={styles.hourTime}>{clockTime(time)}</AppText>
-            <AppText style={styles.hourIcon}>{condition ? condition.icon : ''}</AppText>
+            <CabinWindow condition={weather.condition} width={30} height={38} />
             <AppText style={styles.hourTemperature}>{temperature(weather.temperature)}</AppText>
-            <AppText style={styles.hourDetail}>Rain {percent(weather.rainChance)}</AppText>
-            <AppText style={styles.hourDetail}>{windSpeed(weather.wind)}</AppText>
+            <AppText muted style={styles.hourDetail}>Rain {percent(weather.rainChance)}</AppText>
+            <AppText muted style={styles.hourDetail}>{windSpeed(weather.wind)}</AppText>
           </View>
         );
       })}
-    </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  facts: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 14 },
+  facts: { flexDirection: 'row', flexWrap: 'wrap', gap: 0, rowGap: 18 },
   fact: { width: '50%', gap: 2 },
-  factName: { fontSize: 14, opacity: 0.8 },
-  factValue: { fontSize: 19, fontWeight: '600' },
+  factName: { fontSize: 15, lineHeight: 20 },
+  factValue: { fontFamily: FONT.sign, fontSize: 22, lineHeight: 27 },
+  hours: { paddingVertical: 6, gap: 0 },
   hour: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
-    columnGap: 8,
-    paddingVertical: 10,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    columnGap: 10,
+    paddingVertical: 8,
   },
+  nextHour: { borderTopWidth: StyleSheet.hairlineWidth },
   hourTime: { minWidth: 58 },
-  hourIcon: { minWidth: 28 },
-  hourTemperature: { minWidth: 44, fontWeight: '600' },
+  hourTemperature: { minWidth: 40, fontFamily: FONT.sign, fontSize: 19 },
   hourDetail: { fontSize: 15, flexGrow: 1, textAlign: 'right' },
 });

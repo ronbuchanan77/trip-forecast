@@ -1,26 +1,27 @@
-import { StyleSheet, Switch, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { useUnits } from '@/storage/SettingsProvider';
 
-import { AppText } from './ui';
+import { AppSwitch } from './AppSwitch';
+import { AppText, Card } from './ui';
 
 const LABEL = 'Use metric units (°C, km/h, mm)';
 
 export function UnitSettings() {
   const { units, setUnits } = useUnits();
   return (
-    <View style={styles.row}>
+    <Card style={styles.row}>
       <AppText style={styles.label}>{LABEL}</AppText>
-      <Switch
+      <AppSwitch
         accessibilityLabel={LABEL}
         value={units === 'metric'}
         onValueChange={(metric) => setUnits(metric ? 'metric' : 'imperial')}
       />
-    </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   label: { flex: 1 },
 });

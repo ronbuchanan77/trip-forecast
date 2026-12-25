@@ -1,8 +1,8 @@
-import { useTheme } from 'expo-router/react-navigation';
 import type { ReactNode } from 'react';
 import { Modal, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { FONT, usePalette } from './theme';
 import { AppText } from './ui';
 
 interface Props {
@@ -14,14 +14,14 @@ interface Props {
 
 /** A panel that slides up over the screen to ask one thing. */
 export function BottomSheet({ title, onClose, children }: Props) {
-  const { colors } = useTheme();
+  const { card } = usePalette();
   const { bottom } = useSafeAreaInsets();
   return (
     <Modal transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.backdrop}>
         <View
           accessibilityViewIsModal
-          style={[styles.sheet, { backgroundColor: colors.card, paddingBottom: bottom + 16 }]}
+          style={[styles.sheet, { backgroundColor: card, paddingBottom: bottom + 16 }]}
         >
           <AppText accessibilityRole="header" style={styles.title}>
             {title}
@@ -34,13 +34,13 @@ export function BottomSheet({ title, onClose, children }: Props) {
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0, 0, 0, 0.5)' },
+  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(7, 18, 40, 0.6)' },
   sheet: {
     maxHeight: '85%',
-    padding: 20,
+    padding: 24,
     gap: 12,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+    borderTopLeftRadius: 32,
+    borderTopRightRadius: 32,
   },
-  title: { fontSize: 20, fontWeight: '700' },
+  title: { fontFamily: FONT.signBold, fontSize: 26, lineHeight: 31 },
 });
