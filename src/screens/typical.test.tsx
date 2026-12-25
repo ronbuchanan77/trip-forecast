@@ -42,7 +42,7 @@ test('a day too far ahead shows typical weather that cannot be mistaken for a fo
   await openApp();
   await createFarTrip();
 
-  const [typical] = await screen.findAllByText('Typical: 77° / 59°');
+  const [typical] = await screen.findAllByText('Typical: 25° / 15°');
   expect(screen.getAllByText('Rain on about 3 in 10 days')).toHaveLength(2);
   expect(screen.getByText('No forecast yet – expected around June 4')).toBeOnTheScreen();
   expect(StyleSheet.flatten(typical.parent!.props.style)).toMatchObject({ borderStyle: 'dashed' });
@@ -50,7 +50,7 @@ test('a day too far ahead shows typical weather that cannot be mistaken for a fo
   expect(
     screen.getByRole('button', { name: /^Friday, June 18/ }).props.accessibilityValue.text,
   ).toBe(
-    'No forecast yet – expected around June 4. Typical weather, not a forecast: high 77°, low 59°, rain on about 3 in 10 days',
+    'No forecast yet – expected around June 4. Typical weather, not a forecast: high 25°, low 15°, rain on about 3 in 10 days',
   );
 });
 
@@ -70,13 +70,13 @@ test('typical weather is fetched once, then kept', async () => {
   const servers = serve({ pastWeather });
   const app = await openApp();
   await createFarTrip();
-  await screen.findAllByText('Typical: 77° / 59°');
+  await screen.findAllByText('Typical: 25° / 15°');
   expect(servers.count('pastWeather')).toBe(10);
   await app.unmount();
 
   await openApp();
   await press(/^Italy/);
-  expect(screen.getAllByText('Typical: 77° / 59°')).toHaveLength(2);
+  expect(screen.getAllByText('Typical: 25° / 15°')).toHaveLength(2);
   expect(servers.count('pastWeather')).toBe(10);
 });
 
@@ -92,7 +92,7 @@ test('a real forecast replaces typical weather, and a failed one does not bring 
   serve({ pastWeather });
   let app = await openApp();
   await createFarTrip();
-  await screen.findAllByText('Typical: 77° / 59°');
+  await screen.findAllByText('Typical: 25° / 15°');
   await app.unmount();
 
   jest.setSystemTime(new Date('2027-06-12T10:00:00Z'));
@@ -110,6 +110,6 @@ test('a real forecast replaces typical weather, and a failed one does not bring 
   });
   await openApp();
   await press(/^Italy/);
-  expect(await screen.findAllByText('86° / 68°')).toHaveLength(2);
+  expect(await screen.findAllByText('30° / 20°')).toHaveLength(2);
   expect(screen.queryByText(/Typical/)).toBeNull();
 });

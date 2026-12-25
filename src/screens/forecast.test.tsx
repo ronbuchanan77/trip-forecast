@@ -24,7 +24,7 @@ async function createRomeTrip(startDay: string, nights: number) {
 const weatherOn = (date: string) =>
   screen.getByRole('button', { name: new RegExp(`^${date}`) }).props.accessibilityValue?.text;
 
-test('each day shows its forecast, in Fahrenheit', async () => {
+test('each day shows its forecast, in Celsius', async () => {
   serve({
     visualCrossing: () =>
       visualCrossingDays({
@@ -35,9 +35,9 @@ test('each day shows its forecast, in Fahrenheit', async () => {
   await openApp();
   await createRomeTrip('Friday, May 21, 2027', 1);
 
-  expect(await screen.findByText('77° / 59°')).toBeOnTheScreen();
-  expect(weatherOn('Friday, May 21')).toBe('Rain, high 77°, low 59°, 40% chance of rain');
-  expect(weatherOn('Saturday, May 22')).toBe('Clear, high 86°, low 68°, 0% chance of rain');
+  expect(await screen.findByText('25° / 15°')).toBeOnTheScreen();
+  expect(weatherOn('Friday, May 21')).toBe('Rain, high 25°, low 15°, 40% chance of rain');
+  expect(weatherOn('Saturday, May 22')).toBe('Clear, high 30°, low 20°, 0% chance of rain');
 });
 
 test('days 11 and later are an early outlook, and later days have no forecast yet', async () => {
@@ -54,7 +54,7 @@ test('days 11 and later are an early outlook, and later days have no forecast ye
   });
   await openApp();
   await createRomeTrip('Saturday, May 29, 2027', 6);
-  await screen.findAllByText('77° / 59°');
+  await screen.findAllByText('25° / 15°');
 
   expect(weatherOn('Saturday, May 29')).not.toContain('Early outlook');
   expect(weatherOn('Sunday, May 30')).toContain('Early outlook – likely to change');
@@ -78,12 +78,12 @@ test('a saved forecast shows after a restart without asking again', async () => 
   });
   const app = await openApp();
   await createRomeTrip('Friday, May 21, 2027', 1);
-  await screen.findByText('77° / 59°');
+  await screen.findByText('25° / 15°');
   await app.unmount();
 
   await openApp();
   await press(/^Italy/);
-  expect(screen.getByText('77° / 59°')).toBeOnTheScreen();
+  expect(screen.getByText('25° / 15°')).toBeOnTheScreen();
   expect(servers.count('visualCrossing')).toBe(1);
 });
 
@@ -94,13 +94,13 @@ test('a day that has passed shows the last forecast saved for it', async () => {
   });
   const app = await openApp();
   await createRomeTrip('Friday, May 21, 2027', 1);
-  await screen.findByText('77° / 59°');
+  await screen.findByText('25° / 15°');
   await app.unmount();
 
   jest.setSystemTime(new Date('2027-05-22T10:00:00Z'));
   await openApp();
   await press(/^Italy/);
-  expect(weatherOn('Friday, May 21')).toBe('Last forecast: Clear, high 77°, low 59°, 0% chance of rain');
+  expect(weatherOn('Friday, May 21')).toBe('Last forecast: Clear, high 25°, low 15°, 0% chance of rain');
 });
 
 test('after a day is inserted, each day shows the forecast for its new date', async () => {
@@ -119,7 +119,7 @@ test('after a day is inserted, each day shows the forecast for its new date', as
   await press('Add day');
   await press('Done arranging');
 
-  expect(weatherOn('Friday, May 21')).toContain('high 50°');
-  expect(weatherOn('Saturday, May 22')).toContain('high 68°');
-  expect(weatherOn('Sunday, May 23')).toContain('high 86°');
+  expect(weatherOn('Friday, May 21')).toContain('high 10°');
+  expect(weatherOn('Saturday, May 22')).toContain('high 20°');
+  expect(weatherOn('Sunday, May 23')).toContain('high 30°');
 });

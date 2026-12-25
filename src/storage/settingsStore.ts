@@ -16,7 +16,7 @@ export function openSettingsStore(db: SqlDatabase): SettingsStore {
   const [saved] = db.getAllSync<{ value: string }>('SELECT value FROM setting WHERE name = ?', [
     'units',
   ]);
-  let units: Units = saved?.value === 'metric' ? 'metric' : 'imperial';
+  let units: Units = saved?.value === 'imperial' ? 'imperial' : 'metric';
   const listeners = new Set<() => void>();
   return {
     units: () => units,

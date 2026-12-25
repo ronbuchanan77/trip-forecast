@@ -27,7 +27,7 @@ async function openTrip(high = 20) {
   await press('Add a stay');
   await pickPlace('Rome');
   await press('Add stay');
-  await screen.findAllByText('68° / 50°');
+  await screen.findAllByText('20° / 10°');
   return { app, servers };
 }
 
@@ -67,14 +67,14 @@ test('opening the app refreshes an old forecast without opening the trip', async
   await openApp();
   expect(servers.count('visualCrossing')).toBe(1);
   await press(/^Italy/);
-  expect(screen.getAllByText('86° / 50°')).toHaveLength(2);
+  expect(screen.getAllByText('30° / 10°')).toHaveLength(2);
 });
 
 test('pulling down always fetches, however new the forecast is', async () => {
   await openTrip();
   serve({ visualCrossing: weather(30) });
   await pullDown();
-  expect(screen.getAllByText('86° / 50°')).toHaveLength(2);
+  expect(screen.getAllByText('30° / 10°')).toHaveLength(2);
 });
 
 test('pulling down works in day detail and in the trip list', async () => {
@@ -82,7 +82,7 @@ test('pulling down works in day detail and in the trip list', async () => {
   await press(/^Friday, May 21/);
   serve({ visualCrossing: weather(30) });
   await pullDown();
-  expect(screen.getByText('86° / 50°')).toBeOnTheScreen();
+  expect(screen.getByText('30° / 10°')).toBeOnTheScreen();
   await app.unmount();
 
   await openApp();
@@ -111,7 +111,7 @@ test('if everything fails, the saved forecast and its time stay, with a short ex
   serve({});
   later(1);
   await pullDown();
-  expect(screen.getAllByText('68° / 50°')).toHaveLength(2);
+  expect(screen.getAllByText('20° / 10°')).toHaveLength(2);
   expect(screen.getByText('Couldn’t update just now. Updated 12 PM')).toBeOnTheScreen();
 });
 
@@ -125,13 +125,13 @@ test('offline, says so and how old the forecast is, and the trip can still be ed
   await openApp();
   await press(/^Italy/);
   expect(screen.getByText('Offline – updated yesterday 12 PM')).toBeOnTheScreen();
-  expect(screen.getAllByText('68° / 50°')).toHaveLength(2);
+  expect(screen.getAllByText('20° / 10°')).toHaveLength(2);
 
   await press('Arrange days');
   await press('Delete Saturday, May 22, 2027');
   await press('Delete day');
   await press('Done arranging');
-  expect(screen.getAllByText('68° / 50°')).toHaveLength(1);
+  expect(screen.getAllByText('20° / 10°')).toHaveLength(1);
 });
 
 test('pulling down does not wait for past averages', async () => {
