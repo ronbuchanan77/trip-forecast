@@ -3,16 +3,16 @@ import { calendarDate, dayAndMonth, daysBetween } from '@/itinerary/calendarDate
 import { useUnits } from '@/storage/SettingsProvider';
 import type { Units } from '@/storage/settingsStore';
 
-export const CONDITION_TEXT: Record<Condition, { icon: string; name: string }> = {
-  clear: { icon: '☀️', name: 'Clear' },
-  partlyCloudy: { icon: '⛅', name: 'Partly cloudy' },
-  cloudy: { icon: '☁️', name: 'Cloudy' },
-  fog: { icon: '🌫️', name: 'Fog' },
-  drizzle: { icon: '🌦️', name: 'Drizzle' },
-  rain: { icon: '🌧️', name: 'Rain' },
-  snow: { icon: '❄️', name: 'Snow' },
-  ice: { icon: '🧊', name: 'Ice' },
-  thunderstorm: { icon: '⛈️', name: 'Thunderstorm' },
+export const CONDITION_TEXT: Record<Condition, string> = {
+  clear: 'Clear',
+  partlyCloudy: 'Partly cloudy',
+  cloudy: 'Cloudy',
+  fog: 'Fog',
+  drizzle: 'Drizzle',
+  rain: 'Rain',
+  snow: 'Snow',
+  ice: 'Ice',
+  thunderstorm: 'Thunderstorm',
 };
 
 const MISSING = '–';

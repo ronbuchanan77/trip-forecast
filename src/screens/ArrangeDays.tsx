@@ -16,6 +16,7 @@ import { dateOfDay } from '@/itinerary/tripDates';
 
 import { ChangePreviewSheet } from './ChangePreviewSheet';
 import { DraggableRow } from './DraggableRow';
+import { FONT } from './theme';
 import { AppText, Button } from './ui';
 
 interface Props {
@@ -154,6 +155,6 @@ export function ArrangeDays({ trip, onChange, onDeleteTrip }: Props) {
 }
 
 const styles = StyleSheet.create({
-  day: { fontWeight: '600' },
+  day: { fontFamily: FONT.sign, fontSize: 20, lineHeight: 25 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -20 },
 });

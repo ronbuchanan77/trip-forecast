@@ -9,6 +9,7 @@ import { dateOfDay } from '@/itinerary/tripDates';
 import { TripMissing, useCurrentTrip } from '@/screens/currentTrip';
 import { PlaceField } from '@/screens/PlaceField';
 import { TextField } from '@/screens/TextField';
+import { FONT } from '@/screens/theme';
 import { AppText, Button } from '@/screens/ui';
 import { useTripStore } from '@/storage/TripStoreProvider';
 
@@ -59,5 +60,5 @@ function EditDayForm({ trip, position }: { trip: Trip; position: number }) {
 
 const styles = StyleSheet.create({
   content: { padding: 20, gap: 16 },
-  date: { fontSize: 20, fontWeight: '700' },
+  date: { fontFamily: FONT.signBold, fontSize: 28, lineHeight: 33 },
 });
