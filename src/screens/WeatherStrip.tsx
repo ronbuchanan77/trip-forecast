@@ -1,13 +1,17 @@
-import { useTheme } from 'expo-router/react-navigation';
 import { StyleSheet, View } from 'react-native';
 
 import { shortWeekday } from '@/itinerary/calendarDate';
 import type { Stop } from '@/itinerary/tripDates';
 
+import { CabinWindow } from './CabinWindow';
 import { weatherIn } from './ForecastSummary';
+import { FONT, usePalette } from './theme';
 import { AppText } from './ui';
 import type { DayForecastView } from './useForecast';
 import { CONDITION_TEXT, type WeatherText } from './weatherText';
+
+const WIDTH = 48;
+const HEIGHT = 66;
 
 interface Props {
   stops: Stop[];
@@ -19,32 +23,33 @@ interface Props {
 
 /** A few days of weather at a glance. Days with nothing to show stay visibly blank. */
 export function WeatherStrip({ stops, forecasts, text, more }: Props) {
-  const { colors } = useTheme();
+  const { muted } = usePalette();
   return (
     <View style={styles.strip}>
       {stops.map(({ date }, index) => {
         const weather = weatherIn(forecasts[index]);
         const typical = typicalIn(forecasts[index]);
         return (
-          <View
-            key={date}
-            style={[styles.day, typical && [styles.typical, { borderColor: colors.text }]]}
-          >
-            <AppText style={styles.small}>{shortWeekday(date)}</AppText>
+          <View key={date} style={styles.day}>
+            <AppText muted style={styles.small}>
+              {shortWeekday(date)}
+            </AppText>
             {typical ? (
-              <AppText style={styles.typicalWord}>Typical</AppText>
+              <View style={[styles.typical, { borderColor: muted }]}>
+                <AppText muted style={styles.typicalWord}>
+                  Typical
+                </AppText>
+              </View>
             ) : (
-              <AppText style={styles.icon}>
-                {weather?.condition ? CONDITION_TEXT[weather.condition].icon : ' '}
-              </AppText>
+              <CabinWindow condition={weather?.condition ?? null} width={WIDTH} height={HEIGHT} />
             )}
-            <AppText style={!typical && styles.temperature}>
+            <AppText muted={!weather} style={weather ? styles.temperature : styles.noForecast}>
               {text.temperature(weather?.high ?? typical?.high ?? null)}
             </AppText>
           </View>
         );
       })}
-      {more > 0 && <AppText style={styles.more}>{`+${more}`}</AppText>}
+      {more > 0 && <AppText muted style={styles.more}>{`+${more}`}</AppText>}
     </View>
   );
 }
@@ -56,7 +61,7 @@ export function describeStrip({ stops, forecasts, text }: Omit<Props, 'more'>): 
       const weather = weatherIn(forecasts[index]);
       const typical = typicalIn(forecasts[index]);
       const facts = weather
-        ? [weather.condition && CONDITION_TEXT[weather.condition].name, text.temperature(weather.high)]
+        ? [weather.condition && CONDITION_TEXT[weather.condition], text.temperature(weather.high)]
         : [typical ? `typical ${text.temperature(typical.high)}` : 'no forecast'];
       return [shortWeekday(date), ...facts].filter(Boolean).join(', ');
     })
@@ -67,12 +72,20 @@ const typicalIn = (forecast: DayForecastView) =>
   forecast.kind === 'tooEarly' ? forecast.typical : null;
 
 const styles = StyleSheet.create({
-  strip: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 8 },
-  day: { alignItems: 'center', minWidth: 50, padding: 4, borderWidth: 1, borderColor: 'transparent' },
-  typical: { borderStyle: 'dashed', borderRadius: 8, opacity: 0.75 },
-  typicalWord: { fontSize: 11, lineHeight: 26 },
-  small: { fontSize: 13, opacity: 0.8 },
-  icon: { fontSize: 20, lineHeight: 26 },
-  temperature: { fontWeight: '600' },
-  more: { opacity: 0.8 },
+  strip: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 7, marginTop: 14 },
+  day: { alignItems: 'center', gap: 4 },
+  typical: {
+    minWidth: WIDTH,
+    minHeight: HEIGHT,
+    borderRadius: WIDTH * 0.42,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  typicalWord: { fontFamily: FONT.medium, fontSize: 12, lineHeight: 16, paddingHorizontal: 3 },
+  small: { fontFamily: FONT.medium, fontSize: 14, lineHeight: 18 },
+  temperature: { fontFamily: FONT.sign, fontSize: 19 },
+  noForecast: { fontFamily: FONT.regular },
+  more: { fontFamily: FONT.medium },
 });

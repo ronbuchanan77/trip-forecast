@@ -1,11 +1,12 @@
-import { useTheme } from 'expo-router/react-navigation';
 import { StyleSheet, View } from 'react-native';
 
 import type { DayWeather } from '@/forecast/weather';
 import { dayAndMonth } from '@/itinerary/calendarDate';
 import type { TypicalWeather } from '@/typical/typical';
 
-import { AppText } from './ui';
+import { Sky, WeatherArt } from './Sky';
+import { FONT, usePalette } from './theme';
+import { AppText, Card } from './ui';
 import type { DayForecastView } from './useForecast';
 import { CONDITION_TEXT, percent, rainyDays, useWeatherText, type WeatherText } from './weatherText';
 
@@ -18,7 +19,7 @@ export function ForecastSummary({ forecast }: { forecast: DayForecastView }) {
   if (!weather) {
     return (
       <>
-        <AppText style={styles.note}>{reason(forecast)}</AppText>
+        <AppText muted style={styles.note}>{reason(forecast)}</AppText>
         {forecast.kind === 'tooEarly' && forecast.typical && (
           <Typical typical={forecast.typical} />
         )}
@@ -26,33 +27,68 @@ export function ForecastSummary({ forecast }: { forecast: DayForecastView }) {
     );
   }
 
-  const { condition, high, low, rainChance } = weather;
+  const { high, low, rainChance } = weather;
   return (
     <>
-      {forecast.kind === 'past' && <AppText style={styles.note}>Last forecast</AppText>}
+      {forecast.kind === 'past' && <AppText muted style={styles.note}>Last forecast</AppText>}
       <View style={styles.line}>
-        {condition && <AppText style={styles.icon}>{CONDITION_TEXT[condition].icon}</AppText>}
         <AppText style={styles.temperatures}>
           {temperature(high)} / {temperature(low)}
         </AppText>
         <AppText>Rain {percent(rainChance)}</AppText>
       </View>
       {forecast.kind === 'forecast' && forecast.early && (
-        <AppText style={styles.note}>{EARLY}</AppText>
+        <AppText muted style={styles.note}>{EARLY}</AppText>
       )}
     </>
   );
 }
 
+/** One day's weather filling the top of its own screen, as seen through a large window. */
+export function ForecastHero({ forecast }: { forecast: DayForecastView }) {
+  const { temperature } = useWeatherText();
+  const weather = weatherIn(forecast);
+  if (!weather) {
+    return (
+      <Card style={styles.noForecast}>
+        <ForecastSummary forecast={forecast} />
+      </Card>
+    );
+  }
+
+  const { condition, high, low, rainChance } = weather;
+  return (
+    <View style={styles.hero}>
+      <Sky condition={condition ?? 'cloudy'} deep />
+      {condition && (
+        <View style={styles.heroArt}>
+          <WeatherArt condition={condition} size={160} />
+        </View>
+      )}
+      {condition && <AppText style={styles.heroName}>{CONDITION_TEXT[condition]}</AppText>}
+      <View>
+        {forecast.kind === 'past' && <AppText style={styles.heroNote}>Last forecast</AppText>}
+        <AppText style={styles.heroTemperatures}>
+          {temperature(high)} / {temperature(low)}
+        </AppText>
+        <AppText style={styles.heroNote}>Rain {percent(rainChance)}</AppText>
+        {forecast.kind === 'forecast' && forecast.early && (
+          <AppText style={styles.heroNote}>{EARLY}</AppText>
+        )}
+      </View>
+    </View>
+  );
+}
+
 /** Deliberately unlike a forecast: dashed, muted, no icon, and always the word "Typical". */
 function Typical({ typical }: { typical: TypicalWeather }) {
-  const { colors } = useTheme();
+  const { muted } = usePalette();
   const { temperature } = useWeatherText();
   return (
-    <View style={[styles.typical, { borderColor: colors.text }]}>
-      <AppText>{`Typical: ${temperature(typical.high)} / ${temperature(typical.low)}`}</AppText>
+    <View style={[styles.typical, { borderColor: muted }]}>
+      <AppText muted>{`Typical: ${temperature(typical.high)} / ${temperature(typical.low)}`}</AppText>
       {typical.rainShare !== null && (
-        <AppText style={styles.typicalRain}>{rainyDays(typical.rainShare)}</AppText>
+        <AppText muted style={styles.typicalRain}>{rainyDays(typical.rainShare)}</AppText>
       )}
     </View>
   );
@@ -73,7 +109,7 @@ export function describeForecast(
   }
 
   const facts = [
-    weather.condition && CONDITION_TEXT[weather.condition].name,
+    weather.condition && CONDITION_TEXT[weather.condition],
     `high ${temperature(weather.high)}`,
     `low ${temperature(weather.low)}`,
     weather.rainChance !== null && `${percent(weather.rainChance)} chance of rain`,
@@ -102,8 +138,26 @@ function reason(forecast: DayForecastView): string {
 
 const styles = StyleSheet.create({
   line: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10 },
-  icon: { fontSize: 22 },
-  temperatures: { fontSize: 18, fontWeight: '600' },
+  temperatures: { fontFamily: FONT.sign, fontSize: 21, lineHeight: 26 },
+  noForecast: { padding: 22 },
+  hero: {
+    minHeight: 290,
+    padding: 24,
+    gap: 24,
+    borderRadius: 48,
+    overflow: 'hidden',
+    justifyContent: 'space-between',
+  },
+  heroArt: { position: 'absolute', top: 12, right: 14 },
+  heroName: { fontFamily: FONT.sign, fontSize: 24, lineHeight: 29, maxWidth: '50%', color: '#FFFFFF' },
+  heroTemperatures: {
+    fontFamily: FONT.signBold,
+    fontSize: 60,
+    lineHeight: 68,
+    letterSpacing: -1,
+    color: '#FFFFFF',
+  },
+  heroNote: { fontFamily: FONT.medium, color: '#FFFFFF' },
   typical: {
     alignSelf: 'flex-start',
     marginTop: 4,
@@ -111,9 +165,8 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderWidth: 1,
     borderStyle: 'dashed',
-    borderRadius: 10,
-    opacity: 0.75,
+    borderRadius: 14,
   },
-  typicalRain: { fontSize: 15 },
-  note: { fontSize: 15, opacity: 0.8 },
+  typicalRain: { fontSize: 15, lineHeight: 20 },
+  note: { fontSize: 15, lineHeight: 20 },
 });

@@ -16,4 +16,4 @@ export default function SettingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({ content: { padding: 20, gap: 32 } });
+const styles = StyleSheet.create({ content: { padding: 20, gap: 16 } });

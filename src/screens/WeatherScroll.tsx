@@ -4,6 +4,7 @@ import { RefreshControl, ScrollView, type StyleProp, StyleSheet, type ViewStyle 
 
 import type { Stop } from '@/itinerary/tripDates';
 
+import { usePalette } from './theme';
 import { AppText } from './ui';
 import { useWeatherRefresh } from './useWeatherRefresh';
 import { WeatherCredits } from './WeatherCredits';
@@ -22,6 +23,7 @@ interface Props {
  */
 export function WeatherScroll({ stops, contentContainerStyle, children }: Props) {
   const { refreshing, refresh, updatedAt, failed } = useWeatherRefresh(stops);
+  const { link } = usePalette();
   const offline = useNetworkState().isConnected === false;
 
   const updated = updatedAt === null ? null : `updated ${timeAgo(updatedAt, new Date())}`;
@@ -33,10 +35,12 @@ export function WeatherScroll({ stops, contentContainerStyle, children }: Props)
     <ScrollView
       testID="weather-scroll"
       contentContainerStyle={contentContainerStyle}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
+      refreshControl={
+        <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={link} colors={[link]} />
+      }
     >
       {status !== '' && (
-        <AppText accessibilityLiveRegion="polite" style={styles.status}>
+        <AppText muted accessibilityLiveRegion="polite" style={styles.status}>
           {status}
         </AppText>
       )}
@@ -48,4 +52,4 @@ export function WeatherScroll({ stops, contentContainerStyle, children }: Props)
 
 const capitalize = (text: string) => text[0].toUpperCase() + text.slice(1);
 
-const styles = StyleSheet.create({ status: { fontSize: 14, opacity: 0.8, textAlign: 'center' } });
+const styles = StyleSheet.create({ status: { fontSize: 14, lineHeight: 18 } });

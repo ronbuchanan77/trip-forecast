@@ -1,10 +1,12 @@
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { type CalendarDate, longDate, shortDateNoYear } from '@/itinerary/calendarDate';
 import type { Location } from '@/itinerary/location';
 import type { Day } from '@/itinerary/trip';
 
-import { describeForecast, ForecastSummary } from './ForecastSummary';
+import { CabinWindow } from './CabinWindow';
+import { describeForecast, ForecastSummary, weatherIn } from './ForecastSummary';
+import { FONT } from './theme';
 import { AppText, CardButton } from './ui';
 import { useForecast } from './useForecast';
 import { useWeatherText } from './weatherText';
@@ -25,16 +27,24 @@ export function DayRow({ day, date, location, onPress }: Props) {
       label={[longDate(date), location.name, day.title].filter(Boolean).join(', ')}
       value={describeForecast(forecast, text)}
       onPress={onPress}
+      style={styles.row}
     >
-      <AppText style={styles.date}>{shortDateNoYear(date)}</AppText>
-      <AppText style={styles.location}>{location.name}</AppText>
-      {day.title !== '' && <AppText>{day.title}</AppText>}
-      <ForecastSummary forecast={forecast} />
+      <CabinWindow condition={weatherIn(forecast)?.condition ?? null} width={62} height={86} />
+      <View style={styles.details}>
+        <AppText muted style={styles.date}>
+          {shortDateNoYear(date)}
+        </AppText>
+        <AppText style={styles.location}>{location.name}</AppText>
+        {day.title !== '' && <AppText>{day.title}</AppText>}
+        <ForecastSummary forecast={forecast} />
+      </View>
     </CardButton>
   );
 }
 
 const styles = StyleSheet.create({
-  date: { fontSize: 15, opacity: 0.8 },
-  location: { fontSize: 18, fontWeight: '600' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 16, padding: 14 },
+  details: { flex: 1, gap: 2 },
+  date: { fontFamily: FONT.medium, fontSize: 15, lineHeight: 20 },
+  location: { fontFamily: FONT.sign, fontSize: 22, lineHeight: 27 },
 });

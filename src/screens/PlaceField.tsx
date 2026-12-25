@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { type Place, placeLabel } from '@/itinerary/location';
 
 import { PlacePicker } from './PlacePicker';
+import { FONT } from './theme';
 import { AppText, Button } from './ui';
 
 interface Props {
@@ -26,7 +27,7 @@ export function PlaceField({ value, onChange }: Props) {
       {value && !changing ? (
         <View style={styles.chosen}>
           <AppText style={styles.name}>{placeLabel(value)}</AppText>
-          <Button title="Change place" kind="plain" onPress={() => setChanging(true)} />
+          <Button title="Change place" kind="quiet" onPress={() => setChanging(true)} />
         </View>
       ) : (
         <PlacePicker onPick={pick} />
@@ -37,7 +38,7 @@ export function PlaceField({ value, onChange }: Props) {
 
 const styles = StyleSheet.create({
   field: { gap: 6 },
-  label: { fontWeight: '600' },
-  chosen: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' },
-  name: { flexGrow: 1 },
+  label: { fontFamily: FONT.bold },
+  chosen: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10 },
+  name: { flexGrow: 1, fontFamily: FONT.sign, fontSize: 22, lineHeight: 27 },
 });
