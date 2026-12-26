@@ -15,6 +15,7 @@
       }
     },
     "android": {
+      "package": "com.tripforecast.app",
       "adaptiveIcon": {
         "backgroundColor": "#FF8A3D",
         "foregroundImage": "./assets/android-icon-foreground.png",
