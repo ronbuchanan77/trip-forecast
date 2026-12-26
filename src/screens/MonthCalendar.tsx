@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { calendarDate, type CalendarDate, longDate, monthAndYear } from '@/itinerary/calendarDate';
 
 import { FONT, usePalette } from './theme';
-import { AppText } from './ui';
+import { AppText, IconButton } from './ui';
 
 interface Props {
   selected: CalendarDate;
@@ -35,9 +35,9 @@ export function MonthCalendar({ selected, onSelect }: Props) {
   return (
     <View>
       <View style={styles.header}>
-        <ArrowButton label="Previous month" arrow="‹" onPress={() => setMonthsAhead(monthsAhead - 1)} />
+        <IconButton icon="back" label="Previous month" onPress={() => setMonthsAhead(monthsAhead - 1)} />
         <AppText style={styles.month}>{monthAndYear(shown)}</AppText>
-        <ArrowButton label="Next month" arrow="›" onPress={() => setMonthsAhead(monthsAhead + 1)} />
+        <IconButton icon="forward" label="Next month" onPress={() => setMonthsAhead(monthsAhead + 1)} />
       </View>
       <View style={styles.grid}>
         {WEEKDAYS.map((day) => (
@@ -70,19 +70,9 @@ export function MonthCalendar({ selected, onSelect }: Props) {
   );
 }
 
-function ArrowButton({ label, arrow, onPress }: { label: string; arrow: string; onPress: () => void }) {
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.arrow}>
-      <AppText style={styles.arrowText}>{arrow}</AppText>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   month: { fontFamily: FONT.sign, fontSize: 22, lineHeight: 27 },
-  arrow: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
-  arrowText: { fontSize: 30, lineHeight: 36 },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   cell: {
     width: `${100 / 7}%`,

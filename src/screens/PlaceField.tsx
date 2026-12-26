@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { type Place, placeLabel } from '@/itinerary/location';
 
 import { PlacePicker } from './PlacePicker';
-import { FONT } from './theme';
-import { AppText, Button } from './ui';
+import { Icon } from './Icon';
+import { FONT, usePalette } from './theme';
+import { AppText } from './ui';
 
 interface Props {
   value: Place | null;
@@ -14,6 +15,7 @@ interface Props {
 
 /** Shows the chosen place, or a picker when there is none or the user wants another. */
 export function PlaceField({ value, onChange }: Props) {
+  const { card, border, link } = usePalette();
   const [changing, setChanging] = useState(false);
 
   function pick(place: Place) {
@@ -25,10 +27,20 @@ export function PlaceField({ value, onChange }: Props) {
     <View style={styles.field}>
       <AppText style={styles.label}>Place</AppText>
       {value && !changing ? (
-        <View style={styles.chosen}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Change place"
+          accessibilityValue={{ text: placeLabel(value) }}
+          onPress={() => setChanging(true)}
+          style={({ pressed }) => [
+            styles.chosen,
+            { backgroundColor: card, borderColor: border },
+            pressed && styles.pressed,
+          ]}
+        >
           <AppText style={styles.name}>{placeLabel(value)}</AppText>
-          <Button title="Change place" kind="quiet" onPress={() => setChanging(true)} />
-        </View>
+          <Icon name="edit" color={link} size={22} />
+        </Pressable>
       ) : (
         <PlacePicker onPick={pick} />
       )}
@@ -39,6 +51,16 @@ export function PlaceField({ value, onChange }: Props) {
 const styles = StyleSheet.create({
   field: { gap: 6 },
   label: { fontFamily: FONT.bold },
-  chosen: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10 },
-  name: { flexGrow: 1, fontFamily: FONT.sign, fontSize: 22, lineHeight: 27 },
+  chosen: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    minHeight: 52,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderWidth: 1,
+    borderRadius: 16,
+  },
+  pressed: { opacity: 0.6 },
+  name: { flex: 1 },
 });
