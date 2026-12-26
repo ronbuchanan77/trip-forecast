@@ -2,8 +2,8 @@ import { type ReactNode, useState } from 'react';
 import { Animated, type LayoutRectangle, StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 
+import { Icon } from './Icon';
 import { usePalette } from './theme';
-import { AppText } from './ui';
 
 interface Props {
   /** Identifies this row's drag handle in tests. */
@@ -50,13 +50,13 @@ export function DraggableRow({ gestureId, isTarget, onLayout, onDrag, onDrop, ch
         dragging && styles.dragging,
       ]}
     >
-      <View style={styles.content}>{children}</View>
       <GestureDetector gesture={pan}>
         {/* Screen readers use the Move up and Move down buttons instead. */}
         <View collapsable={false} aria-hidden style={styles.handle}>
-          <AppText muted style={styles.grip}>≡</AppText>
+          <Icon name="grip" color={palette.muted} />
         </View>
       </GestureDetector>
+      <View style={styles.content}>{children}</View>
     </Animated.View>
   );
 }
@@ -64,7 +64,6 @@ export function DraggableRow({ gestureId, isTarget, onLayout, onDrag, onDrop, ch
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', borderWidth: 2, borderRadius: 22 },
   dragging: { zIndex: 1, elevation: 8, opacity: 0.9 },
-  content: { flex: 1, paddingTop: 14, paddingLeft: 16 },
-  handle: { width: 52, alignItems: 'center', justifyContent: 'center' },
-  grip: { fontSize: 28, lineHeight: 34 },
+  content: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingRight: 4 },
+  handle: { width: 48, alignItems: 'center', justifyContent: 'center' },
 });

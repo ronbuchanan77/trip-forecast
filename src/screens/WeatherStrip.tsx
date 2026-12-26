@@ -10,8 +10,8 @@ import { AppText } from './ui';
 import type { DayForecastView } from './useForecast';
 import { CONDITION_TEXT, type WeatherText } from './weatherText';
 
-const WIDTH = 48;
-const HEIGHT = 66;
+const WIDTH = 44;
+const HEIGHT = 62;
 
 interface Props {
   stops: Stop[];
@@ -72,7 +72,7 @@ const typicalIn = (forecast: DayForecastView) =>
   forecast.kind === 'tooEarly' ? forecast.typical : null;
 
 const styles = StyleSheet.create({
-  strip: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 7, marginTop: 14 },
+  strip: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 5, marginTop: 14 },
   day: { alignItems: 'center', gap: 4 },
   typical: {
     minWidth: WIDTH,
@@ -83,7 +83,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  typicalWord: { fontFamily: FONT.medium, fontSize: 12, lineHeight: 16, paddingHorizontal: 3 },
+  typicalWord: { fontFamily: FONT.medium, fontSize: 12, lineHeight: 16, paddingHorizontal: 1 },
   small: { fontFamily: FONT.medium, fontSize: 14, lineHeight: 18 },
   temperature: { fontFamily: FONT.sign, fontSize: 19 },
   noForecast: { fontFamily: FONT.regular },

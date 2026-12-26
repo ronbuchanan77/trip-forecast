@@ -1,16 +1,18 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
-import { PanResponder, StyleSheet, View } from 'react-native';
+import { PanResponder, Pressable, StyleSheet, View } from 'react-native';
 
-import { longDate } from '@/itinerary/calendarDate';
+import { type CalendarDate, longDate, shortDateNoYear } from '@/itinerary/calendarDate';
 import { placeLabel } from '@/itinerary/location';
 import type { Trip } from '@/itinerary/trip';
 import { stopsOf } from '@/itinerary/tripDates';
+import { BottomBar } from '@/screens/BottomBar';
 import { TripMissing, useCurrentTrip } from '@/screens/currentTrip';
 import { DayFacts, HourList } from '@/screens/DayWeatherDetail';
 import { ForecastHero, weatherIn } from '@/screens/ForecastSummary';
-import { FONT } from '@/screens/theme';
-import { AppText, Button, Card } from '@/screens/ui';
+import { Icon } from '@/screens/Icon';
+import { FONT, usePalette } from '@/screens/theme';
+import { AppText, Card, IconButton } from '@/screens/ui';
 import { useForecast, useHours } from '@/screens/useForecast';
 import { WeatherScroll } from '@/screens/WeatherScroll';
 
@@ -32,7 +34,8 @@ export default function DayDetailScreen() {
 
 function DayDetail({ trip, position }: { trip: Trip; position: number }) {
   const day = trip.days[position];
-  const stop = stopsOf(trip)[position];
+  const stops = stopsOf(trip);
+  const stop = stops[position];
   const forecast = useForecast(stop.location, stop.date);
   const hours = useHours(stop.location, stop.date);
   const weather = weatherIn(forecast);
@@ -44,8 +47,22 @@ function DayDetail({ trip, position }: { trip: Trip; position: number }) {
     onRight: () => previous && show(previous.id),
   });
 
+  const editButton = () => (
+    <IconButton
+      icon="edit"
+      label="Edit day"
+      onPress={() =>
+        router.push({
+          pathname: '/trip/[tripId]/day/[dayId]/edit',
+          params: { tripId: trip.id, dayId: day.id },
+        })
+      }
+    />
+  );
+
   return (
     <View style={styles.screen} {...swipe}>
+      <Stack.Screen options={{ headerRight: editButton }} />
       <WeatherScroll stops={[stop]} contentContainerStyle={styles.content}>
         <View>
           <AppText accessibilityRole="header" style={styles.date}>
@@ -67,16 +84,6 @@ function DayDetail({ trip, position }: { trip: Trip; position: number }) {
             <AppText>{day.notes}</AppText>
           </Card>
         )}
-        <Button
-          title="Edit day"
-          kind="quiet"
-          onPress={() =>
-            router.push({
-              pathname: '/trip/[tripId]/day/[dayId]/edit',
-              params: { tripId: trip.id, dayId: day.id },
-            })
-          }
-        />
         {weather && (
           <View style={styles.hours}>
             <AppText style={styles.heading}>Hour by hour</AppText>
@@ -84,23 +91,55 @@ function DayDetail({ trip, position }: { trip: Trip; position: number }) {
           </View>
         )}
       </WeatherScroll>
-      <View style={styles.pager}>
-        <Button
-          title="‹ Previous"
-          label="Previous day"
-          kind="plain"
-          disabled={!previous}
-          onPress={() => show(previous.id)}
-        />
-        <Button
-          title="Next ›"
-          label="Next day"
-          kind="plain"
-          disabled={!next}
-          onPress={() => show(next.id)}
-        />
-      </View>
+      <BottomBar>
+        <View style={styles.pager}>
+          <PagerButton
+            label="Previous day"
+            icon="back"
+            date={previous && stops[position - 1].date}
+            onPress={() => show(previous.id)}
+          />
+          <PagerButton
+            label="Next day"
+            icon="forward"
+            date={next && stops[position + 1].date}
+            onPress={() => show(next.id)}
+          />
+        </View>
+      </BottomBar>
     </View>
+  );
+}
+
+interface PagerButtonProps {
+  label: string;
+  icon: 'back' | 'forward';
+  /** The date it leads to, or undefined at either end of the trip. */
+  date: CalendarDate | undefined;
+  onPress: () => void;
+}
+
+function PagerButton({ label, icon, date, onPress }: PagerButtonProps) {
+  const { link } = usePalette();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityValue={date ? { text: longDate(date) } : undefined}
+      disabled={!date}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.pagerButton,
+        icon === 'forward' && styles.forward,
+        !date && styles.disabled,
+        pressed && styles.pressed,
+      ]}
+    >
+      <Icon name={icon} color={link} />
+      {date && (
+        <AppText style={[styles.pagerText, { color: link }]}>{shortDateNoYear(date)}</AppText>
+      )}
+    </Pressable>
   );
 }
 
@@ -129,5 +168,10 @@ const styles = StyleSheet.create({
   title: { fontFamily: FONT.bold, marginTop: 4 },
   heading: { fontFamily: FONT.signBold, fontSize: 24, lineHeight: 29 },
   hours: { gap: 10 },
-  pager: { flexDirection: 'row', justifyContent: 'space-between', paddingBottom: 12 },
+  pager: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
+  pagerButton: { flexDirection: 'row', alignItems: 'center', gap: 6, minWidth: 48, minHeight: 48 },
+  forward: { flexDirection: 'row-reverse' },
+  pagerText: { fontFamily: FONT.medium },
+  disabled: { opacity: 0.35 },
+  pressed: { opacity: 0.6 },
 });

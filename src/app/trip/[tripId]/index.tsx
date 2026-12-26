@@ -1,18 +1,19 @@
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { type CalendarDate, shortDateRange } from '@/itinerary/calendarDate';
 import { changeStartDate } from '@/itinerary/editDays';
 import type { Trip } from '@/itinerary/trip';
 import { dateOfDay, endDate, stopsOf } from '@/itinerary/tripDates';
 import { ArrangeDays } from '@/screens/ArrangeDays';
+import { BottomBar } from '@/screens/BottomBar';
 import { TripMissing, useCurrentTrip } from '@/screens/currentTrip';
 import { DayRow } from '@/screens/DayRow';
+import { Icon } from '@/screens/Icon';
 import { StartDateSheet } from '@/screens/StartDateSheet';
 import { FONT, usePalette } from '@/screens/theme';
-import { AppText, Button } from '@/screens/ui';
+import { AppText, Button, IconButton } from '@/screens/ui';
 import { useItineraryEdits } from '@/screens/useItineraryEdits';
 import { WeatherScroll } from '@/screens/WeatherScroll';
 import { useTripStore } from '@/storage/TripStoreProvider';
@@ -32,7 +33,9 @@ function TripSummary({ trip }: { trip: Trip }) {
   const { apply, undo } = useItineraryEdits(trip);
   const [arranging, setArranging] = useState(false);
   const [changingStart, setChangingStart] = useState(false);
+  const { link } = usePalette();
   const params = { tripId: trip.id };
+  const dates = shortDateRange(trip.startDate, endDate(trip));
 
   function moveTrip(startDate: CalendarDate) {
     setChangingStart(false);
@@ -44,35 +47,43 @@ function TripSummary({ trip }: { trip: Trip }) {
     store.deleteTrip(trip.id);
   }
 
+  const headerButtons = () => (
+    <View style={styles.headerButtons}>
+      {trip.days.length > 0 && (
+        <IconButton icon="arrange" label="Arrange days" onPress={() => setArranging(true)} />
+      )}
+      <IconButton
+        icon="edit"
+        label="Edit"
+        onPress={() => router.push({ pathname: '/trip/[tripId]/edit', params })}
+      />
+    </View>
+  );
+
   return (
     <View style={styles.screen}>
+      <Stack.Screen options={{ headerRight: arranging ? undefined : headerButtons }} />
       <WeatherScroll stops={stopsOf(trip)} contentContainerStyle={styles.content}>
         <View style={styles.heading}>
-          <View style={styles.title}>
-            <AppText accessibilityRole="header" style={styles.name}>
-              {trip.name}
-            </AppText>
-            <AppText muted>{shortDateRange(trip.startDate, endDate(trip))}</AppText>
-          </View>
-          <Button
-            title="Edit"
-            kind="quiet"
-            onPress={() => router.push({ pathname: '/trip/[tripId]/edit', params })}
-          />
+          <AppText accessibilityRole="header" style={styles.name}>
+            {trip.name}
+          </AppText>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Change start date"
+            accessibilityValue={{ text: dates }}
+            onPress={() => setChangingStart(true)}
+            style={({ pressed }) => [styles.dates, pressed && styles.pressed]}
+          >
+            <Icon name="calendar" color={link} size={20} />
+            <AppText style={[styles.dateText, { color: link }]}>{dates}</AppText>
+          </Pressable>
         </View>
         {trip.days.length === 0 && (
-          <AppText style={styles.empty}>No days yet. Add your first stay.</AppText>
+          <AppText muted style={styles.empty}>
+            No days yet. Add your first stay.
+          </AppText>
         )}
-        <View style={styles.actions}>
-          {trip.days.length > 0 && (
-            <Button
-              title={arranging ? 'Done arranging' : 'Arrange days'}
-              kind="quiet"
-              onPress={() => setArranging(!arranging)}
-            />
-          )}
-          <Button title="Change start date" kind="quiet" onPress={() => setChangingStart(true)} />
-        </View>
         {arranging ? (
           <ArrangeDays trip={trip} onChange={apply} onDeleteTrip={deleteTrip} />
         ) : (
@@ -91,12 +102,6 @@ function TripSummary({ trip }: { trip: Trip }) {
             />
           ))
         )}
-        {!arranging && (
-          <Button
-            title="Add a stay"
-            onPress={() => router.push({ pathname: '/trip/[tripId]/stay', params })}
-          />
-        )}
       </WeatherScroll>
       {changingStart && (
         <StartDateSheet
@@ -105,25 +110,25 @@ function TripSummary({ trip }: { trip: Trip }) {
           onSave={moveTrip}
         />
       )}
-      {undo && <UndoBar message={undo.message} onUndo={undo.restore} />}
-    </View>
-  );
-}
-
-function UndoBar({ message, onUndo }: { message: string; onUndo: () => void }) {
-  const { card, border } = usePalette();
-  const { bottom } = useSafeAreaInsets();
-  return (
-    <View
-      style={[
-        styles.undo,
-        { paddingBottom: bottom + 6, backgroundColor: card, borderColor: border },
-      ]}
-    >
-      <AppText accessibilityLiveRegion="polite" style={styles.undoMessage}>
-        {message}
-      </AppText>
-      <Button title="Undo" kind="plain" onPress={onUndo} />
+      <BottomBar>
+        {undo && (
+          <View style={styles.undo}>
+            <AppText accessibilityLiveRegion="polite" style={styles.undoMessage}>
+              {undo.message}
+            </AppText>
+            <Button title="Undo" kind="plain" onPress={undo.restore} />
+          </View>
+        )}
+        {arranging ? (
+          <Button title="Done arranging" onPress={() => setArranging(false)} />
+        ) : (
+          <Button
+            title="Add a stay"
+            icon="add"
+            onPress={() => router.push({ pathname: '/trip/[tripId]/stay', params })}
+          />
+        )}
+      </BottomBar>
     </View>
   );
 }
@@ -131,17 +136,13 @@ function UndoBar({ message, onUndo }: { message: string; onUndo: () => void }) {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { padding: 20, gap: 12 },
-  heading: { flexDirection: 'row', alignItems: 'center' },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 6 },
-  title: { flex: 1, gap: 2 },
+  headerButtons: { flexDirection: 'row' },
+  heading: { marginBottom: 4 },
   name: { fontFamily: FONT.signBold, fontSize: 36, lineHeight: 41 },
-  undo: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingTop: 6,
-    paddingLeft: 20,
-    borderTopWidth: 1,
-  },
+  dates: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 },
+  dateText: { flexShrink: 1, fontFamily: FONT.medium },
+  pressed: { opacity: 0.6 },
+  undo: { flexDirection: 'row', alignItems: 'center' },
   undoMessage: { flex: 1 },
   empty: { textAlign: 'center', paddingVertical: 32 },
 });
