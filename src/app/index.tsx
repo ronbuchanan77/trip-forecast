@@ -4,9 +4,10 @@ import { StyleSheet, View } from 'react-native';
 import { arrangeTrips } from '@/itinerary/tripList';
 import { stopsOf } from '@/itinerary/tripDates';
 import { TripRow } from '@/screens/TripRow';
+import { BottomBar } from '@/screens/BottomBar';
 import { CabinWindow } from '@/screens/CabinWindow';
 import { FONT } from '@/screens/theme';
-import { AppText, Button } from '@/screens/ui';
+import { AppText, Button, IconButton } from '@/screens/ui';
 import { useToday } from '@/screens/useToday';
 import { WeatherScroll } from '@/screens/WeatherScroll';
 import { useTrips } from '@/storage/TripStoreProvider';
@@ -14,27 +15,40 @@ import { useTrips } from '@/storage/TripStoreProvider';
 export default function TripListScreen() {
   const { upcoming, past } = arrangeTrips(useTrips(), useToday());
 
+  const empty = upcoming.length + past.length === 0;
+
   return (
-    <WeatherScroll
-      stops={upcoming.flatMap(({ trip }) => stopsOf(trip))}
-      contentContainerStyle={styles.content}
-    >
-      <Stack.Screen options={{ title: 'Trips', headerRight: SettingsButton }} />
-      {upcoming.length + past.length === 0 && <NoTrips />}
-      {upcoming.map(({ trip, countdown }) => (
-        <TripRow key={trip.id} trip={trip} countdown={countdown} />
-      ))}
-      <Button title="New trip" onPress={() => router.push('/trip/new')} />
-      {past.length > 0 && (
-        <AppText accessibilityRole="header" style={styles.heading}>
-          Past
-        </AppText>
+    <View style={styles.screen}>
+      <WeatherScroll
+        stops={upcoming.flatMap(({ trip }) => stopsOf(trip))}
+        contentContainerStyle={styles.content}
+      >
+        <Stack.Screen options={{ title: 'Trips', headerRight: SettingsButton }} />
+        {empty && <NoTrips />}
+        {upcoming.map(({ trip, countdown }) => (
+          <TripRow key={trip.id} trip={trip} countdown={countdown} />
+        ))}
+        {empty && <NewTripButton />}
+        {past.length > 0 && (
+          <AppText accessibilityRole="header" style={styles.heading}>
+            Past
+          </AppText>
+        )}
+        {past.map(({ trip }) => (
+          <TripRow key={trip.id} trip={trip} />
+        ))}
+      </WeatherScroll>
+      {!empty && (
+        <BottomBar>
+          <NewTripButton />
+        </BottomBar>
       )}
-      {past.map(({ trip }) => (
-        <TripRow key={trip.id} trip={trip} />
-      ))}
-    </WeatherScroll>
+    </View>
   );
+}
+
+function NewTripButton() {
+  return <Button title="New trip" icon="add" onPress={() => router.push('/trip/new')} />;
 }
 
 function NoTrips() {
@@ -54,10 +68,11 @@ function NoTrips() {
 }
 
 function SettingsButton() {
-  return <Button title="Settings" kind="plain" onPress={() => router.push('/settings')} />;
+  return <IconButton icon="settings" label="Settings" onPress={() => router.push('/settings')} />;
 }
 
 const styles = StyleSheet.create({
+  screen: { flex: 1 },
   content: { padding: 20, gap: 16 },
   empty: { alignItems: 'center', paddingVertical: 48, gap: 8 },
   windows: { flexDirection: 'row', gap: 14, marginBottom: 20 },

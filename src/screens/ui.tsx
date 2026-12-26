@@ -9,6 +9,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
+import { Icon, type IconName } from './Icon';
 import { FONT, usePalette } from './theme';
 
 interface AppTextProps extends TextProps {
@@ -32,9 +33,18 @@ interface ButtonProps {
   /** `plain` is text alone; `quiet` is a tinted pill for actions beside others. */
   kind?: 'primary' | 'quiet' | 'plain' | 'danger';
   disabled?: boolean;
+  /** Drawn before the title. */
+  icon?: IconName;
 }
 
-export function Button({ title, label, onPress, kind = 'primary', disabled = false }: ButtonProps) {
+export function Button({
+  title,
+  icon,
+  label,
+  onPress,
+  kind = 'primary',
+  disabled = false,
+}: ButtonProps) {
   const palette = usePalette();
   const textColor = {
     primary: palette.onAccent,
@@ -56,7 +66,30 @@ export function Button({ title, label, onPress, kind = 'primary', disabled = fal
         pressed && styles.pressed,
       ]}
     >
+      {icon && <Icon name={icon} color={textColor} size={22} />}
       <Text style={[styles.buttonText, { color: textColor }]}>{title}</Text>
+    </Pressable>
+  );
+}
+
+interface IconButtonProps {
+  icon: IconName;
+  /** What a screen reader says. Use an icon only when its meaning is plain to everyone else. */
+  label: string;
+  onPress: () => void;
+  danger?: boolean;
+}
+
+export function IconButton({ icon, label, onPress, danger = false }: IconButtonProps) {
+  const palette = usePalette();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
+    >
+      <Icon name={icon} color={danger ? palette.danger : palette.link} />
     </Pressable>
   );
 }
@@ -105,9 +138,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 12,
     borderRadius: 25,
+    flexDirection: 'row',
+    gap: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  iconButton: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   quiet: { minHeight: 48, paddingHorizontal: 18 },
   card: { padding: 18, gap: 4, borderRadius: 22 },
   disabled: { opacity: 0.35 },
