@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react';
-import { Alert, type LayoutRectangle, StyleSheet, View } from 'react-native';
+import { Fragment, useRef, useState } from 'react';
+import { Alert, type LayoutRectangle, Pressable, StyleSheet, View } from 'react-native';
 
 import { longDate, shortDateNoYear } from '@/itinerary/calendarDate';
 import {
@@ -16,8 +16,9 @@ import { dateOfDay } from '@/itinerary/tripDates';
 
 import { ChangePreviewSheet } from './ChangePreviewSheet';
 import { DraggableRow } from './DraggableRow';
-import { FONT } from './theme';
-import { AppText, Button } from './ui';
+import { Icon } from './Icon';
+import { FONT, usePalette } from './theme';
+import { AppText, IconButton } from './ui';
 
 interface Props {
   trip: Trip;
@@ -72,69 +73,68 @@ export function ArrangeDays({ trip, onChange, onDeleteTrip }: Props) {
 
   return (
     <>
+      <InsertButton
+        label={`Add a day before ${longDate(trip.startDate)}`}
+        onPress={() =>
+          askToInsert(
+            insertDayBeforeFirst(trip),
+            `Add a day before ${shortDateNoYear(trip.startDate)}?`,
+          )
+        }
+      />
       {trip.days.map((day, position) => {
         const date = dateOfDay(trip, position);
         return (
-          <DraggableRow
-            key={day.id}
-            gestureId={`drag-${date}`}
-            isTarget={position === target}
-            onLayout={(layout) => layouts.current.set(day.id, layout)}
-            onDrag={(distance) => {
-              const to = dropAt(position, distance);
-              setTarget(to === position ? undefined : to);
-            }}
-            onDrop={(distance) => {
-              setTarget(undefined);
-              const to = distance === null ? position : dropAt(position, distance);
-              if (to !== position) move(position, to);
-            }}
-          >
-            <AppText style={styles.day}>{`${shortDateNoYear(date)} · ${day.location.name}`}</AppText>
-            {day.title !== '' && <AppText>{day.title}</AppText>}
-            <View style={styles.actions}>
-              {position === 0 && (
-                <Button
-                  title="Add before"
-                  label={`Add a day before ${longDate(date)}`}
-                  kind="plain"
-                  onPress={() =>
-                    askToInsert(insertDayBeforeFirst(trip), `Add a day before ${shortDateNoYear(date)}?`)
-                  }
-                />
-              )}
-              <Button
-                title="Add after"
-                label={`Add a day after ${longDate(date)}`}
-                kind="plain"
-                onPress={() =>
-                  askToInsert(insertDayAfter(trip, position), `Add a day after ${shortDateNoYear(date)}?`)
-                }
-              />
+          <Fragment key={day.id}>
+            <DraggableRow
+              gestureId={`drag-${date}`}
+              isTarget={position === target}
+              onLayout={(layout) => layouts.current.set(day.id, layout)}
+              onDrag={(distance) => {
+                const to = dropAt(position, distance);
+                setTarget(to === position ? undefined : to);
+              }}
+              onDrop={(distance) => {
+                setTarget(undefined);
+                const to = distance === null ? position : dropAt(position, distance);
+                if (to !== position) move(position, to);
+              }}
+            >
+              <View style={styles.day}>
+                <AppText muted style={styles.date}>
+                  {shortDateNoYear(date)}
+                </AppText>
+                <AppText style={styles.place}>{day.location.name}</AppText>
+                {day.title !== '' && <AppText>{day.title}</AppText>}
+              </View>
               {position > 0 && (
-                <Button
-                  title="Move up"
+                <IconButton
+                  icon="up"
                   label={`Move ${longDate(date)} up`}
-                  kind="plain"
                   onPress={() => move(position, position - 1)}
                 />
               )}
               {position < trip.days.length - 1 && (
-                <Button
-                  title="Move down"
+                <IconButton
+                  icon="down"
                   label={`Move ${longDate(date)} down`}
-                  kind="plain"
                   onPress={() => move(position, position + 1)}
                 />
               )}
-              <Button
-                title="Delete"
+              <IconButton
+                icon="delete"
                 label={`Delete ${longDate(date)}`}
-                kind="danger"
+                danger
                 onPress={() => askToDelete(position)}
               />
-            </View>
-          </DraggableRow>
+            </DraggableRow>
+            <InsertButton
+              label={`Add a day after ${longDate(date)}`}
+              onPress={() =>
+                askToInsert(insertDayAfter(trip, position), `Add a day after ${shortDateNoYear(date)}?`)
+              }
+            />
+          </Fragment>
         );
       })}
       {pending && (
@@ -154,7 +154,32 @@ export function ArrangeDays({ trip, onChange, onDeleteTrip }: Props) {
   );
 }
 
+/** Sits in the gap where the new day would go. */
+function InsertButton({ label, onPress }: { label: string; onPress: () => void }) {
+  const { tint, link, border } = usePalette();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => [styles.insert, pressed && styles.pressed]}
+    >
+      <View style={[styles.line, { backgroundColor: border }]} />
+      <View style={[styles.plus, { backgroundColor: tint }]}>
+        <Icon name="add" color={link} size={18} />
+      </View>
+      <View style={[styles.line, { backgroundColor: border }]} />
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
-  day: { fontFamily: FONT.sign, fontSize: 20, lineHeight: 25 },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -20 },
+  day: { flex: 1, paddingVertical: 12 },
+  date: { fontFamily: FONT.medium, fontSize: 15, lineHeight: 20 },
+  place: { fontFamily: FONT.sign, fontSize: 20, lineHeight: 25 },
+  // As tall as a finger needs, but overlapping the empty space around it.
+  insert: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 48, marginVertical: -12 },
+  line: { flex: 1, height: 1 },
+  plus: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  pressed: { opacity: 0.6 },
 });
