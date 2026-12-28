@@ -12,7 +12,8 @@
         "light": "./assets/icon.png",
         "dark": "./assets/icon-dark.png",
         "tinted": "./assets/icon-tinted.png"
-      }
+      },
+      "bundleIdentifier": "io.github.ronbuchanan77.tripforecast"
     },
     "android": {
       "adaptiveIcon": {
