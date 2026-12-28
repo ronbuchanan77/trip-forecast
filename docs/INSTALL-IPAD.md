@@ -2,7 +2,7 @@
 
 This puts the app on your iPad with a free Apple ID. No paid Apple membership is needed.
 
-**You need:** a Windows PC or a Mac, a USB cable for the iPad, and an Apple ID.
+**You need:** an iPad on iPadOS 16.4 or later, a Windows PC or a Mac, a USB cable for the iPad, and an Apple ID.
 
 **The catch:** an app signed with a free Apple ID stops opening after 7 days. Install it again (step 3) to get another 7 days.
 
