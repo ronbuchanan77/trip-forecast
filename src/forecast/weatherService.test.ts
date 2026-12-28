@@ -55,3 +55,46 @@ test('a failed refresh keeps the saved forecast and its original time', async ()
 
   expect(service.view(rome.id)).toEqual({ ...saved, status: 'failed' });
 });
+
+/** Past weather for whatever date range Open-Meteo's archive is asked for. */
+function pastWeather(url: string) {
+  const query = new URL(url).searchParams;
+  const from = Date.parse(query.get('start_date')!);
+  const to = Date.parse(query.get('end_date')!);
+  const time = Array.from({ length: (to - from) / 86_400_000 + 1 }, (_, index) =>
+    new Date(from + index * 86_400_000).toISOString().slice(0, 10),
+  );
+  return {
+    daily: {
+      time,
+      temperature_2m_max: time.map(() => 25),
+      temperature_2m_min: time.map(() => 15),
+      precipitation_sum: time.map(() => 0),
+    },
+  };
+}
+
+// Known gap: typical weather is saved with no time, so it is never asked for again. Spec: it is
+// reused for a year. This test is marked `failing` until that is built; then remove the marker.
+test.failing('typical weather is reused for a year, then asked for again', async () => {
+  let clock = Date.parse('2027-05-20T12:00:00Z');
+  const requests: string[] = [];
+  const service = createWeatherService({
+    store: openWeatherStore(openNodeDatabase(':memory:')),
+    providers: { test: async () => [] },
+    getJson: async (url) => (requests.push(url), pastWeather(url)),
+    now: () => clock,
+  });
+
+  await service.loadTypical(rome, ['2027-06-18']);
+  const asked = requests.length;
+  expect(service.typical(rome.id)['2027-06-18']).toBeDefined();
+
+  clock += 364 * 86_400_000;
+  await service.loadTypical(rome, ['2027-06-18']);
+  expect(requests.length).toBe(asked);
+
+  clock += 2 * 86_400_000;
+  await service.loadTypical(rome, ['2027-06-18']);
+  expect(requests.length).toBeGreaterThan(asked);
+});
