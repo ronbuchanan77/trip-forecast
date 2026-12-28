@@ -229,7 +229,7 @@ All items except 13 are automated. Item 13 and the main flows are also checked o
 5. **Second provider and backup:** Visual Crossing, Settings, export and import.
 6. **Release:** accessibility, real-phone testing, installable builds.
 
-**Installation:** develop free in Expo Go. Android then installs directly. A lasting iPhone install needs Apple's [$99/year membership](https://developer.apple.com/programs/whats-included/) and TestFlight, to be bought only once the app has proved useful. TestFlight builds expire after [90 days](https://developer.apple.com/help/app-store-connect/test-a-beta-version/testflight-overview/), so the app needs a fresh upload about four times a year.
+**Installation:** develop free in Expo Go. Android then installs directly. A lasting iPhone install needs Apple's [$99/year membership](https://developer.apple.com/programs/whats-included/) and TestFlight, to be bought only once the app has proved useful. An iPad or iPhone can also be tested without the membership by [signing the built app with a free Apple ID](INSTALL-IPAD.md), which lasts 7 days at a time. TestFlight builds expire after [90 days](https://developer.apple.com/help/app-store-connect/test-a-beta-version/testflight-overview/), so the app needs a fresh upload about four times a year.
 
 **Running cost:** $0 for weather data in personal use. Releasing publicly would mean rechecking every provider's terms, because Open-Meteo's free service is for non-commercial use only.
 
