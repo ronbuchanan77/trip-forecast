@@ -78,16 +78,28 @@ interface IconButtonProps {
   label: string;
   onPress: () => void;
   danger?: boolean;
+  disabled?: boolean;
 }
 
-export function IconButton({ icon, label, onPress, danger = false }: IconButtonProps) {
+export function IconButton({
+  icon,
+  label,
+  onPress,
+  danger = false,
+  disabled = false,
+}: IconButtonProps) {
   const palette = usePalette();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.iconButton,
+        disabled && styles.disabled,
+        pressed && styles.pressed,
+      ]}
     >
       <Icon name={icon} color={danger ? palette.danger : palette.link} />
     </Pressable>

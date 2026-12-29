@@ -39,8 +39,8 @@ Items marked **[default]** were not discussed explicitly; they fill gaps in the 
 
 | Action | Result |
 |---|---|
-| Insert a day | It copies the location of the day before it, with blank title and notes. Later days move one day later. |
-| Insert before day 1 | It copies the old day 1's location. The start date stays; all existing days move later. **[default]** |
+| Insert days | One by default, or up to 30 at once. Each copies the location of the day before the gap, with blank title and notes. Later days move later by the number added. |
+| Insert before day 1 | The new days copy the old day 1's location. The start date stays; all existing days move later. **[default]** |
 | Delete a day | Later days move one day earlier. |
 | Delete day 1 | The start date stays; the remaining days move earlier. |
 | Delete the only day | Not allowed. The app offers to delete the trip instead. **[default]** |

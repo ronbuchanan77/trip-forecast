@@ -15,6 +15,7 @@ import type { Trip } from '@/itinerary/trip';
 import { dateOfDay } from '@/itinerary/tripDates';
 
 import { ChangePreviewSheet } from './ChangePreviewSheet';
+import { DayCount } from './DayCount';
 import { DraggableRow } from './DraggableRow';
 import { Icon } from './Icon';
 import { FONT, usePalette } from './theme';
@@ -26,11 +27,17 @@ interface Props {
   onDeleteTrip: () => void;
 }
 
-interface Pending {
-  kind: 'insert' | 'delete';
-  next: Itinerary;
-  title: string;
-}
+const MAX_ADDED = 30;
+
+type Pending =
+  | { kind: 'delete'; next: Itinerary; title: string }
+  | {
+      kind: 'insert';
+      count: number;
+      /** For the title, such as "after Wed, Jun 2". */
+      where: string;
+      insert: (count: number) => Itinerary;
+    };
 
 /** The trip's days with controls to add, delete and reorder them. */
 export function ArrangeDays({ trip, onChange, onDeleteTrip }: Props) {
@@ -61,9 +68,42 @@ export function ArrangeDays({ trip, onChange, onDeleteTrip }: Props) {
     setPending({ kind: 'delete', next: deleteDay(trip, position), title: `Delete ${date}?` });
   }
 
-  function confirm({ kind, next }: Pending) {
+  function confirm(message: string, next: Itinerary) {
     setPending(undefined);
-    onChange(next, kind === 'insert' ? 'Day added' : 'Day deleted');
+    onChange(next, message);
+  }
+
+  function sheetFor(change: Pending) {
+    const shared = { onCancel: () => setPending(undefined) };
+    if (change.kind === 'delete') {
+      return (
+        <ChangePreviewSheet
+          {...shared}
+          title={change.title}
+          preview={previewChange(trip, change.next)}
+          confirm={{ title: 'Delete day', kind: 'danger' }}
+          onConfirm={() => confirm('Day deleted', change.next)}
+        />
+      );
+    }
+    const { count, where, insert } = change;
+    const next = insert(count);
+    const one = count === 1;
+    return (
+      <ChangePreviewSheet
+        {...shared}
+        title={`Add ${one ? 'a day' : `${count} days`} ${where}?`}
+        preview={previewChange(trip, next)}
+        confirm={{ title: one ? 'Add day' : `Add ${count} days`, kind: 'primary' }}
+        onConfirm={() => confirm(one ? 'Day added' : `${count} days added`, next)}
+      >
+        <DayCount
+          count={count}
+          max={MAX_ADDED}
+          onChange={(chosen) => setPending({ ...change, count: chosen })}
+        />
+      </ChangePreviewSheet>
+    );
   }
 
   const move = (from: number, to: number) => onChange(moveDay(trip, from, to), 'Day moved');
@@ -87,17 +127,16 @@ export function ArrangeDays({ trip, onChange, onDeleteTrip }: Props) {
     ]);
   }
 
-  const askToInsert = (next: Itinerary, title: string) =>
-    setPending({ kind: 'insert', next, title });
+  const askToInsert = (where: string, insert: (count: number) => Itinerary) =>
+    setPending({ kind: 'insert', count: 1, where, insert });
 
   return (
     <>
       <InsertButton
         label={`Add a day before ${longDate(trip.startDate)}`}
         onPress={() =>
-          askToInsert(
-            insertDayBeforeFirst(trip),
-            `Add a day before ${shortDateNoYear(trip.startDate)}?`,
+          askToInsert(`before ${shortDateNoYear(trip.startDate)}`, (count) =>
+            insertDayBeforeFirst(trip, count),
           )
         }
       />
@@ -148,25 +187,15 @@ export function ArrangeDays({ trip, onChange, onDeleteTrip }: Props) {
             <InsertButton
               label={`Add a day after ${longDate(date)}`}
               onPress={() =>
-                askToInsert(insertDayAfter(trip, position), `Add a day after ${shortDateNoYear(date)}?`)
+                askToInsert(`after ${shortDateNoYear(date)}`, (count) =>
+                  insertDayAfter(trip, position, count),
+                )
               }
             />
           </Fragment>
         );
       })}
-      {pending && (
-        <ChangePreviewSheet
-          title={pending.title}
-          preview={previewChange(trip, pending.next)}
-          confirm={
-            pending.kind === 'insert'
-              ? { title: 'Add day', kind: 'primary' }
-              : { title: 'Delete day', kind: 'danger' }
-          }
-          onConfirm={() => confirm(pending)}
-          onCancel={() => setPending(undefined)}
-        />
-      )}
+      {pending && sheetFor(pending)}
     </>
   );
 }
