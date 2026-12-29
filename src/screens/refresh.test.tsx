@@ -127,10 +127,8 @@ test('offline, says so and how old the forecast is, and the trip can still be ed
   expect(screen.getByText('Offline – updated yesterday 12 PM')).toBeOnTheScreen();
   expect(screen.getAllByText('20° / 10°')).toHaveLength(2);
 
-  await press('Arrange days');
   await press('Delete Saturday, May 22, 2027');
   await press('Delete day');
-  await press('Done arranging');
   expect(screen.getAllByText('20° / 10°')).toHaveLength(1);
 });
 

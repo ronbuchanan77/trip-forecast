@@ -5,11 +5,10 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { type CalendarDate, shortDateRange } from '@/itinerary/calendarDate';
 import { changeStartDate } from '@/itinerary/editDays';
 import type { Trip } from '@/itinerary/trip';
-import { dateOfDay, endDate, stopsOf } from '@/itinerary/tripDates';
+import { endDate, stopsOf } from '@/itinerary/tripDates';
 import { ArrangeDays } from '@/screens/ArrangeDays';
 import { BottomBar } from '@/screens/BottomBar';
 import { TripMissing, useCurrentTrip } from '@/screens/currentTrip';
-import { DayRow } from '@/screens/DayRow';
 import { Icon } from '@/screens/Icon';
 import { StartDateSheet } from '@/screens/StartDateSheet';
 import { FONT, usePalette } from '@/screens/theme';
@@ -31,7 +30,6 @@ export default function TripSummaryScreen() {
 function TripSummary({ trip }: { trip: Trip }) {
   const store = useTripStore();
   const { apply, undo } = useItineraryEdits(trip);
-  const [arranging, setArranging] = useState(false);
   const [changingStart, setChangingStart] = useState(false);
   const { link } = usePalette();
   const params = { tripId: trip.id };
@@ -47,22 +45,17 @@ function TripSummary({ trip }: { trip: Trip }) {
     store.deleteTrip(trip.id);
   }
 
-  const headerButtons = () => (
-    <View style={styles.headerButtons}>
-      {trip.days.length > 0 && (
-        <IconButton icon="arrange" label="Arrange days" onPress={() => setArranging(true)} />
-      )}
-      <IconButton
-        icon="edit"
-        label="Edit"
-        onPress={() => router.push({ pathname: '/trip/[tripId]/edit', params })}
-      />
-    </View>
+  const editButton = () => (
+    <IconButton
+      icon="edit"
+      label="Edit"
+      onPress={() => router.push({ pathname: '/trip/[tripId]/edit', params })}
+    />
   );
 
   return (
     <View style={styles.screen}>
-      <Stack.Screen options={{ headerRight: arranging ? undefined : headerButtons }} />
+      <Stack.Screen options={{ headerRight: editButton }} />
       <WeatherScroll stops={stopsOf(trip)} contentContainerStyle={styles.content}>
         <View style={styles.heading}>
           <AppText accessibilityRole="header" style={styles.name}>
@@ -84,24 +77,14 @@ function TripSummary({ trip }: { trip: Trip }) {
             No days yet. Add your first stay.
           </AppText>
         )}
-        {arranging ? (
-          <ArrangeDays trip={trip} onChange={apply} onDeleteTrip={deleteTrip} />
-        ) : (
-          trip.days.map((day, position) => (
-            <DayRow
-              key={day.id}
-              day={day}
-              date={dateOfDay(trip, position)}
-              location={day.location}
-              onPress={() =>
-                router.push({
-                  pathname: '/trip/[tripId]/day/[dayId]',
-                  params: { ...params, dayId: day.id },
-                })
-              }
-            />
-          ))
-        )}
+        <ArrangeDays
+          trip={trip}
+          onOpenDay={(dayId) =>
+            router.push({ pathname: '/trip/[tripId]/day/[dayId]', params: { ...params, dayId } })
+          }
+          onChange={apply}
+          onDeleteTrip={deleteTrip}
+        />
       </WeatherScroll>
       {changingStart && (
         <StartDateSheet
@@ -119,15 +102,11 @@ function TripSummary({ trip }: { trip: Trip }) {
             <Button title="Undo" kind="plain" onPress={undo.restore} />
           </View>
         )}
-        {arranging ? (
-          <Button title="Done arranging" onPress={() => setArranging(false)} />
-        ) : (
-          <Button
-            title="Add a stay"
-            icon="add"
-            onPress={() => router.push({ pathname: '/trip/[tripId]/stay', params })}
-          />
-        )}
+        <Button
+          title="Add a stay"
+          icon="add"
+          onPress={() => router.push({ pathname: '/trip/[tripId]/stay', params })}
+        />
       </BottomBar>
     </View>
   );
@@ -136,7 +115,6 @@ function TripSummary({ trip }: { trip: Trip }) {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { padding: 20, gap: 12 },
-  headerButtons: { flexDirection: 'row' },
   heading: { marginBottom: 4 },
   name: { fontFamily: FONT.signBold, fontSize: 36, lineHeight: 41 },
   dates: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 },
