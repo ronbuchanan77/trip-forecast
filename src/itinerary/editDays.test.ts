@@ -144,3 +144,11 @@ test('dragging works with rows of different heights', () => {
   expect(dropPosition(rows, 0, 160)).toBe(1);
   expect(dropPosition(rows, 0, 290)).toBe(2);
 });
+
+test.each([
+  ['after day 3', () => insertDayAfter(trip(), 2, 3), [1, 2, 3, undefined, undefined, undefined, 4, 5]],
+  ['after the last day', () => insertDayAfter(trip(), 4, 2), [1, 2, 3, 4, 5, undefined, undefined]],
+  ['before day 1', () => insertDayBeforeFirst(trip(), 2), [undefined, undefined, 1, 2, 3, 4, 5]],
+])('several days can be inserted at once %s', (_, insert, ids) => {
+  expect(insert().days.map(({ id }) => id)).toEqual(ids);
+});
