@@ -4,7 +4,7 @@
     "categories": ["TRAVEL", "WEATHER"],
     "info": {
       "en-US": {
-        "title": "Trip Forecast",
+        "title": "Trip Forecast: Itinerary",
         "subtitle": "Itineraries with daily weather",
         "description": "Trip Forecast keeps your trip itinerary and shows the weather for each day, at the place you will be that day.\n\nPlan a trip with a name, a start date and one location per day. Add stays by place and number of nights, then edit any day: move it, retitle it, add notes, or insert and delete days. Dates always follow the start date, so they never have gaps or duplicates.\n\nThe forecast blends several free weather models. Each day shows a forecast for the next 10 days, an early outlook for days 11 to 15, and, for days further ahead, the typical weather for that place and time of year, clearly labelled as typical and not a forecast. The app never presents typical weather as a forecast, and it never guesses.\n\nTrips can be viewed and edited offline. Export a trip to a file and import it again on another device.\n\nWeather data by Open-Meteo.com and Visual Crossing.",
         "keywords": ["trip", "itinerary", "travel", "weather", "forecast", "vacation", "holiday", "planner"],
