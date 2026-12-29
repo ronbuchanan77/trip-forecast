@@ -1,4 +1,4 @@
-import { Fragment, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Alert, type LayoutRectangle, Pressable, StyleSheet, View } from 'react-native';
 
 import { longDate, shortDateNoYear } from '@/itinerary/calendarDate';
@@ -15,13 +15,15 @@ import type { Trip } from '@/itinerary/trip';
 import { dateOfDay } from '@/itinerary/tripDates';
 
 import { ChangePreviewSheet } from './ChangePreviewSheet';
+import { DayRow } from './DayRow';
 import { DraggableRow } from './DraggableRow';
 import { Icon } from './Icon';
-import { FONT, usePalette } from './theme';
-import { AppText, IconButton } from './ui';
+import { usePalette } from './theme';
+import { IconButton } from './ui';
 
 interface Props {
   trip: Trip;
+  onOpenDay: (dayId: number) => void;
   onChange: (next: Itinerary, message: string) => void;
   onDeleteTrip: () => void;
 }
@@ -32,8 +34,8 @@ interface Pending {
   title: string;
 }
 
-/** The trip's days with controls to add, delete and reorder them. */
-export function ArrangeDays({ trip, onChange, onDeleteTrip }: Props) {
+/** The trip's days, each card with its own controls to reorder it, add after it and delete it. */
+export function ArrangeDays({ trip, onOpenDay, onChange, onDeleteTrip }: Props) {
   const [pending, setPending] = useState<Pending>();
   const [target, setTarget] = useState<number>();
   const layouts = useRef(new Map<number, LayoutRectangle>());
@@ -92,66 +94,68 @@ export function ArrangeDays({ trip, onChange, onDeleteTrip }: Props) {
 
   return (
     <>
-      <InsertButton
-        label={`Add a day before ${longDate(trip.startDate)}`}
-        onPress={() =>
-          askToInsert(
-            insertDayBeforeFirst(trip),
-            `Add a day before ${shortDateNoYear(trip.startDate)}?`,
-          )
-        }
-      />
+      {trip.days.length > 0 && (
+        <InsertButton
+          label={`Add a day before ${longDate(trip.startDate)}`}
+          onPress={() =>
+            askToInsert(
+              insertDayBeforeFirst(trip),
+              `Add a day before ${shortDateNoYear(trip.startDate)}?`,
+            )
+          }
+        />
+      )}
       {trip.days.map((day, position) => {
         const date = dateOfDay(trip, position);
         return (
-          <Fragment key={day.id}>
-            <DraggableRow
-              gestureId={`drag-${date}`}
-              isTarget={position === target}
-              onLayout={(layout) => layouts.current.set(day.id, layout)}
-              onDrag={(distance) => {
-                const to = dropAt(position, distance);
-                setTarget(to === position ? undefined : to);
-              }}
-              onDrop={(distance) => {
-                setTarget(undefined);
-                const to = distance === null ? position : dropAt(position, distance);
-                if (to !== position) move(position, to);
-              }}
-            >
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={[longDate(date), day.location.name, day.title].filter(Boolean).join(', ')}
-                accessibilityHint="Touch and hold to move this day"
-                accessibilityActions={movesFrom(position).map(({ name, label }) => ({ name, label }))}
-                onAccessibilityAction={({ nativeEvent }) =>
-                  movesFrom(position)
-                    .find(({ name }) => name === nativeEvent.actionName)
-                    ?.run()
+          <DraggableRow
+            key={day.id}
+            gestureId={`drag-${date}`}
+            isTarget={position === target}
+            onLayout={(layout) => layouts.current.set(day.id, layout)}
+            onDrag={(distance) => {
+              const to = dropAt(position, distance);
+              setTarget(to === position ? undefined : to);
+            }}
+            onDrop={(distance) => {
+              setTarget(undefined);
+              const to = distance === null ? position : dropAt(position, distance);
+              if (to !== position) move(position, to);
+            }}
+          >
+            <DayRow
+              day={day}
+              date={date}
+              location={day.location}
+              onPress={() => onOpenDay(day.id)}
+              accessibilityHint="Touch and hold to move this day"
+              accessibilityActions={movesFrom(position).map(({ name, label }) => ({ name, label }))}
+              onAccessibilityAction={({ nativeEvent }) =>
+                movesFrom(position)
+                  .find(({ name }) => name === nativeEvent.actionName)
+                  ?.run()
+              }
+              onLongPress={() => askToMove(position)}
+            />
+            <View>
+              <IconButton
+                icon="add"
+                label={`Add a day after ${longDate(date)}`}
+                onPress={() =>
+                  askToInsert(
+                    insertDayAfter(trip, position),
+                    `Add a day after ${shortDateNoYear(date)}?`,
+                  )
                 }
-                onLongPress={() => askToMove(position)}
-                style={styles.day}
-              >
-                <AppText muted style={styles.date}>
-                  {shortDateNoYear(date)}
-                </AppText>
-                <AppText style={styles.place}>{day.location.name}</AppText>
-                {day.title !== '' && <AppText>{day.title}</AppText>}
-              </Pressable>
+              />
               <IconButton
                 icon="delete"
                 label={`Delete ${longDate(date)}`}
                 danger
                 onPress={() => askToDelete(position)}
               />
-            </DraggableRow>
-            <InsertButton
-              label={`Add a day after ${longDate(date)}`}
-              onPress={() =>
-                askToInsert(insertDayAfter(trip, position), `Add a day after ${shortDateNoYear(date)}?`)
-              }
-            />
-          </Fragment>
+            </View>
+          </DraggableRow>
         );
       })}
       {pending && (
@@ -171,7 +175,7 @@ export function ArrangeDays({ trip, onChange, onDeleteTrip }: Props) {
   );
 }
 
-/** Sits in the gap where the new day would go. */
+/** Sits above day 1, where no card's add button can put a day. */
 function InsertButton({ label, onPress }: { label: string; onPress: () => void }) {
   const { tint, link, border } = usePalette();
   return (
@@ -191,9 +195,6 @@ function InsertButton({ label, onPress }: { label: string; onPress: () => void }
 }
 
 const styles = StyleSheet.create({
-  day: { flex: 1, paddingVertical: 12 },
-  date: { fontFamily: FONT.medium, fontSize: 15, lineHeight: 20 },
-  place: { fontFamily: FONT.sign, fontSize: 20, lineHeight: 25 },
   // As tall as a finger needs, but overlapping the empty space around it.
   insert: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 48, marginVertical: -12 },
   line: { flex: 1, height: 1 },
