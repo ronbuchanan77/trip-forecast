@@ -332,3 +332,41 @@ test('dragging a day by its handle drops it in a new position', async () => {
   ]);
   expect(screen.getByRole('button', { name: 'Undo' })).toBeOnTheScreen();
 });
+
+test('several days can be added at once, and undone together', async () => {
+  await openRomeAndFlorence();
+
+  await press('Add a day after Wednesday, June 2, 2027');
+  expect(screen.getByRole('button', { name: 'One day fewer' })).toBeDisabled();
+  await press('One more day');
+  await press('One more day');
+  await press('One more day');
+  await press('One day fewer');
+  expect(screen.getByText('Add 3 days after Wed, Jun 2?')).toBeOnTheScreen();
+  expect(screen.getByText('Trip ends Mon, Jun 7 instead of Fri, Jun 4')).toBeOnTheScreen();
+  expect(screen.getByText('Florence: Thu, Jun 3 → Sun, Jun 6')).toBeOnTheScreen();
+  await press('Add 3 days');
+  expect(screen.getByText('3 days added')).toBeOnTheScreen();
+
+  expect(dayRows()).toEqual([
+    'Tuesday, June 1, 2027, Rome',
+    'Wednesday, June 2, 2027, Rome',
+    'Thursday, June 3, 2027, Rome',
+    'Friday, June 4, 2027, Rome',
+    'Saturday, June 5, 2027, Rome',
+    'Sunday, June 6, 2027, Florence',
+    'Monday, June 7, 2027, Florence',
+  ]);
+
+  await press('Undo');
+  expect(dayRows()).toEqual(romeAndFlorence);
+});
+
+test('the number of days starts at one again each time', async () => {
+  await openRomeAndFlorence();
+  await press('Add a day after Friday, June 4, 2027');
+  await press('One more day');
+  await press('Cancel');
+  await press('Add a day after Friday, June 4, 2027');
+  expect(screen.getByRole('button', { name: 'Add day' })).toBeOnTheScreen();
+});

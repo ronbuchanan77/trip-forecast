@@ -8,17 +8,25 @@ export interface Itinerary {
   days: DayDraft[];
 }
 
-/** Adds a day after the one at `position`, in the same place. */
-export function insertDayAfter({ startDate, days }: Itinerary, position: number): Itinerary {
+/** Adds days after the one at `position`, in the same place. */
+export function insertDayAfter(
+  { startDate, days }: Itinerary,
+  position: number,
+  count = 1,
+): Itinerary {
   return {
     startDate,
-    days: [...days.slice(0, position + 1), blankDayAt(days[position]), ...days.slice(position + 1)],
+    days: [
+      ...days.slice(0, position + 1),
+      ...blankDaysAt(days[position], count),
+      ...days.slice(position + 1),
+    ],
   };
 }
 
-/** Adds a day before day 1, in the same place. The start date stays, so every other day moves. */
-export function insertDayBeforeFirst({ startDate, days }: Itinerary): Itinerary {
-  return { startDate, days: [blankDayAt(days[0]), ...days] };
+/** Adds days before day 1, in the same place. The start date stays, so every other day moves. */
+export function insertDayBeforeFirst({ startDate, days }: Itinerary, count = 1): Itinerary {
+  return { startDate, days: [...blankDaysAt(days[0], count), ...days] };
 }
 
 /** Removes a day. The start date stays, so later days move one day earlier. */
@@ -54,12 +62,8 @@ export function dropPosition(
   return from + passedBelow - passedAbove;
 }
 
-const blankDayAt = ({ location }: DayDraft): DayDraft => ({
-  location,
-  title: '',
-  notes: '',
-  isDeparture: false,
-});
+const blankDaysAt = ({ location }: DayDraft, count: number): DayDraft[] =>
+  Array.from({ length: count }, () => ({ location, title: '', notes: '', isDeparture: false }));
 
 export interface ChangePreview {
   oldEnd: CalendarDate;
