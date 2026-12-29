@@ -41,7 +41,7 @@ export function DraggableRow({ gestureId, isTarget, onLayout, onDrag, onDrop, ch
 
   return (
     <Animated.View
-      testID="arrange-row"
+      testID="day-card"
       onLayout={({ nativeEvent }) => onLayout(nativeEvent.layout)}
       style={[
         styles.row,

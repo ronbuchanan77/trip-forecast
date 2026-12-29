@@ -114,10 +114,8 @@ test('after a day is inserted, each day shows the forecast for its new date', as
   });
   await openApp();
   await createRomeTrip('Friday, May 21, 2027', 1);
-  await press('Arrange days');
   await press('Add a day before Friday, May 21, 2027');
   await press('Add day');
-  await press('Done arranging');
 
   expect(weatherOn('Friday, May 21')).toContain('high 10°');
   expect(weatherOn('Saturday, May 22')).toContain('high 20°');
