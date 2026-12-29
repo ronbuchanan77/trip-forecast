@@ -68,6 +68,25 @@ export function ArrangeDays({ trip, onChange, onDeleteTrip }: Props) {
 
   const move = (from: number, to: number) => onChange(moveDay(trip, from, to), 'Day moved');
 
+  /** The ways to move a day without dragging it. */
+  function movesFrom(position: number) {
+    return [
+      { name: 'up', label: 'Move up', to: position - 1 },
+      { name: 'down', label: 'Move down', to: position + 1 },
+    ]
+      .filter(({ to }) => to >= 0 && to < trip.days.length)
+      .map(({ name, label, to }) => ({ name, label, run: () => move(position, to) }));
+  }
+
+  function askToMove(position: number) {
+    const moves = movesFrom(position);
+    if (moves.length === 0) return;
+    Alert.alert(`Move ${shortDateNoYear(dateOfDay(trip, position))}`, undefined, [
+      ...moves.map(({ label, run }) => ({ text: label, onPress: run })),
+      { text: 'Cancel', style: 'cancel' as const },
+    ]);
+  }
+
   const askToInsert = (next: Itinerary, title: string) =>
     setPending({ kind: 'insert', next, title });
 
@@ -100,27 +119,25 @@ export function ArrangeDays({ trip, onChange, onDeleteTrip }: Props) {
                 if (to !== position) move(position, to);
               }}
             >
-              <View style={styles.day}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={[longDate(date), day.location.name, day.title].filter(Boolean).join(', ')}
+                accessibilityHint="Touch and hold to move this day"
+                accessibilityActions={movesFrom(position).map(({ name, label }) => ({ name, label }))}
+                onAccessibilityAction={({ nativeEvent }) =>
+                  movesFrom(position)
+                    .find(({ name }) => name === nativeEvent.actionName)
+                    ?.run()
+                }
+                onLongPress={() => askToMove(position)}
+                style={styles.day}
+              >
                 <AppText muted style={styles.date}>
                   {shortDateNoYear(date)}
                 </AppText>
                 <AppText style={styles.place}>{day.location.name}</AppText>
                 {day.title !== '' && <AppText>{day.title}</AppText>}
-              </View>
-              {position > 0 && (
-                <IconButton
-                  icon="up"
-                  label={`Move ${longDate(date)} up`}
-                  onPress={() => move(position, position - 1)}
-                />
-              )}
-              {position < trip.days.length - 1 && (
-                <IconButton
-                  icon="down"
-                  label={`Move ${longDate(date)} down`}
-                  onPress={() => move(position, position + 1)}
-                />
-              )}
+              </Pressable>
               <IconButton
                 icon="delete"
                 label={`Delete ${longDate(date)}`}

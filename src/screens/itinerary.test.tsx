@@ -240,13 +240,27 @@ test('the only day cannot be deleted; the app offers to delete the trip', async 
   expect(screen.getByText('No trips yet')).toBeOnTheScreen();
 });
 
-test('days can be moved up and down, and the move undone', async () => {
-  await openTripToArrange();
-  expect(screen.queryByRole('button', { name: 'Move Tuesday, June 1, 2027 up' })).toBeNull();
-  expect(screen.queryByRole('button', { name: 'Move Friday, June 4, 2027 down' })).toBeNull();
+/** The Move up and Move down actions a screen reader offers on a day being arranged. */
+const actionsOn = (name: string) =>
+  screen
+    .getByRole('button', { name })
+    .props.accessibilityActions.map((action: { label: string }) => action.label);
 
-  await press('Move Thursday, June 3, 2027 up');
-  await press('Move Wednesday, June 2, 2027 up');
+const moveUp = (name: string) =>
+  fireEvent(screen.getByRole('button', { name }), 'accessibilityAction', {
+    nativeEvent: { actionName: 'up' },
+  });
+
+test('days can be moved without dragging, and the move undone', async () => {
+  await openTripToArrange();
+  expect(screen.queryByRole('button', { name: /^Move .* (up|down)$/ })).toBeNull();
+  expect(actionsOn('Tuesday, June 1, 2027, Rome')).toEqual(['Move down']);
+  expect(actionsOn('Friday, June 4, 2027, Florence')).toEqual(['Move up']);
+
+  await moveUp('Thursday, June 3, 2027, Florence');
+  // Touch and hold offers the same moves to anyone who can't drag.
+  await fireEvent(screen.getByRole('button', { name: 'Wednesday, June 2, 2027, Florence' }), 'longPress');
+  await answerPrompt('Move up');
   await press('Done arranging');
   expect(dayRows()).toEqual([
     'Tuesday, June 1, 2027, Florence',
