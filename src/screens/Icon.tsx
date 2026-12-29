@@ -10,6 +10,7 @@ export type IconName =
   | 'edit'
   | 'forward'
   | 'grip'
+  | 'remove'
   | 'settings'
   | 'up';
 
@@ -23,6 +24,7 @@ const OUTLINES: Record<IconName, ReactNode> = {
   edit: <Path d="M4 20L5 15.5L16 4.5A2 2 0 0 1 19 4.5L19.5 5A2 2 0 0 1 19.5 8L8.5 19L4 20ZM14 6.5L17.5 10" />,
   forward: <Path d="M9 5L16 12L9 19" />,
   grip: <Path d="M5 9H19M5 15H19" />,
+  remove: <Path d="M5 12H19" />,
   settings: (
     <>
       <Circle cx={12} cy={12} r={2.8} />
