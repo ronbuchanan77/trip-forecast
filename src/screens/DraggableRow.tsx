@@ -51,7 +51,7 @@ export function DraggableRow({ gestureId, isTarget, onLayout, onDrag, onDrop, ch
       ]}
     >
       <GestureDetector gesture={pan}>
-        {/* Screen readers use the Move up and Move down buttons instead. */}
+        {/* Screen readers use the day's Move up and Move down actions instead. */}
         <View collapsable={false} aria-hidden style={styles.handle}>
           <Icon name="grip" color={palette.muted} />
         </View>
