@@ -3,7 +3,6 @@ import Svg, { Circle, Path } from 'react-native-svg';
 
 export type IconName =
   | 'add'
-  | 'arrange'
   | 'back'
   | 'calendar'
   | 'delete'
@@ -17,7 +16,6 @@ export type IconName =
 /** Outlines on a square of 24 units. */
 const OUTLINES: Record<IconName, ReactNode> = {
   add: <Path d="M12 5V19M5 12H19" />,
-  arrange: <Path d="M7 20V4M7 4L3.5 7.5M7 4L10.5 7.5M17 4V20M17 20L13.5 16.5M17 20L20.5 16.5" />,
   back: <Path d="M15 5L8 12L15 19" />,
   calendar: <Path d="M6 5H18A2 2 0 0 1 20 7V18A2 2 0 0 1 18 20H6A2 2 0 0 1 4 18V7A2 2 0 0 1 6 5ZM4 10H20M8 3V7M16 3V7" />,
   delete: <Path d="M4 7H20M9 7V4H15V7M6 7L7 20H17L18 7M10 11V16M14 11V16" />,

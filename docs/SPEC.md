@@ -136,7 +136,7 @@ Forecasts are saved by **location and date**, not by day. After a shift, a day c
 
 **Trip list:** current and upcoming trips, soonest first, with name, dates, countdown and a small weather strip. A "Past" section holds finished trips, which no longer refresh.
 
-**Trip summary:** one row per day with date, location, title, icon, high/low and rain chance, or the relevant message from section 4. Edit actions: insert, delete, drag, change start date.
+**Trip summary:** one row per day with date, location, title, icon, high/low and rain chance, or the relevant message from section 4. Edit actions: insert, delete, drag, change start date. Each day's card has its own drag handle, add-day-after and delete buttons, so there is no separate arranging mode; a button above day 1 adds a day before it.
 
 **Day detail:** hourly forecast in the destination's time zone, high/low, feels-like, rain chance and amount, wind, humidity, UV, sunrise/sunset, title and notes. Swipe to move between days. **[default]**
 

@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, testRouter } from 'expo-router/testing-library';
+import { act, fireEvent, screen, testRouter, within } from 'expo-router/testing-library';
 import { State } from 'react-native-gesture-handler';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 
@@ -136,23 +136,21 @@ const romeAndFlorence = [
 ];
 
 /** June 1–4: Rome for 2 nights, then Florence for 1. */
-async function openTripToArrange() {
+async function openRomeAndFlorence() {
   await openApp();
   await createTrip();
   await addStay('Rome', 2);
   await addStay('Florence', 1);
-  await press('Arrange days');
 }
 
 test('inserting a day shows a preview, shifts later days, and can be undone', async () => {
-  await openTripToArrange();
+  await openRomeAndFlorence();
 
   await press('Add a day after Wednesday, June 2, 2027');
   expect(screen.getByText('Trip ends Sat, Jun 5 instead of Fri, Jun 4')).toBeOnTheScreen();
   expect(screen.getByText('Florence: Thu, Jun 3 → Fri, Jun 4')).toBeOnTheScreen();
   expect(screen.getByText('Florence: Fri, Jun 4 → Sat, Jun 5')).toBeOnTheScreen();
   await press('Add day');
-  await press('Done arranging');
 
   expect(dayRows()).toEqual([
     'Tuesday, June 1, 2027, Rome',
@@ -167,30 +165,36 @@ test('inserting a day shows a preview, shifts later days, and can be undone', as
   expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
 });
 
+test('days can be added and deleted from their cards, with no separate mode', async () => {
+  await openRomeAndFlorence();
+  expect(screen.queryByRole('button', { name: 'Arrange days' })).toBeNull();
+  for (const card of screen.getAllByTestId('day-card')) {
+    expect(within(card).getByRole('button', { name: /^Add a day after / })).toBeOnTheScreen();
+    expect(within(card).getByRole('button', { name: /^Delete / })).toBeOnTheScreen();
+  }
+});
+
 test('cancelling the preview changes nothing', async () => {
-  await openTripToArrange();
+  await openRomeAndFlorence();
   await press('Delete Tuesday, June 1, 2027');
   await press('Cancel');
-  await press('Done arranging');
   expect(dayRows()).toEqual(romeAndFlorence);
   expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
 });
 
 test('a day can be added before day 1 without changing the start date', async () => {
-  await openTripToArrange();
+  await openRomeAndFlorence();
   await press('Add a day before Tuesday, June 1, 2027');
   await press('Add day');
-  await press('Done arranging');
   expect(dayRows()).toHaveLength(5);
   expect(dayRows()[0]).toBe('Tuesday, June 1, 2027, Rome');
 });
 
 test('deleting day 1 moves the other days earlier', async () => {
-  await openTripToArrange();
+  await openRomeAndFlorence();
   await press('Delete Tuesday, June 1, 2027');
   expect(screen.getByText('Trip ends Thu, Jun 3 instead of Fri, Jun 4')).toBeOnTheScreen();
   await press('Delete day');
-  await press('Done arranging');
   expect(dayRows()).toEqual([
     'Tuesday, June 1, 2027, Rome',
     'Wednesday, June 2, 2027, Florence',
@@ -199,10 +203,9 @@ test('deleting day 1 moves the other days earlier', async () => {
 });
 
 test('undo is gone after another edit', async () => {
-  await openTripToArrange();
+  await openRomeAndFlorence();
   await press('Delete Tuesday, June 1, 2027');
   await press('Delete day');
-  await press('Done arranging');
   expect(screen.getByRole('button', { name: 'Undo' })).toBeOnTheScreen();
 
   await press('Tuesday, June 1, 2027, Rome');
@@ -215,7 +218,7 @@ test('undo is gone after another edit', async () => {
 });
 
 test('undo is gone after leaving the trip', async () => {
-  await openTripToArrange();
+  await openRomeAndFlorence();
   await press('Delete Tuesday, June 1, 2027');
   await press('Delete day');
   await testRouter.back('/');
@@ -227,7 +230,6 @@ test('the only day cannot be deleted; the app offers to delete the trip', async 
   await openApp();
   await createTrip();
   await addStay('Rome', 1);
-  await press('Arrange days');
   await press('Delete Wednesday, June 2, 2027');
   await press('Delete day');
 
@@ -240,7 +242,7 @@ test('the only day cannot be deleted; the app offers to delete the trip', async 
   expect(screen.getByText('No trips yet')).toBeOnTheScreen();
 });
 
-/** The Move up and Move down actions a screen reader offers on a day being arranged. */
+/** The Move up and Move down actions a screen reader offers on a day’s card. */
 const actionsOn = (name: string) =>
   screen
     .getByRole('button', { name })
@@ -252,7 +254,7 @@ const moveUp = (name: string) =>
   });
 
 test('days can be moved without dragging, and the move undone', async () => {
-  await openTripToArrange();
+  await openRomeAndFlorence();
   expect(screen.queryByRole('button', { name: /^Move .* (up|down)$/ })).toBeNull();
   expect(actionsOn('Tuesday, June 1, 2027, Rome')).toEqual(['Move down']);
   expect(actionsOn('Friday, June 4, 2027, Florence')).toEqual(['Move up']);
@@ -261,7 +263,6 @@ test('days can be moved without dragging, and the move undone', async () => {
   // Touch and hold offers the same moves to anyone who can't drag.
   await fireEvent(screen.getByRole('button', { name: 'Wednesday, June 2, 2027, Florence' }), 'longPress');
   await answerPrompt('Move up');
-  await press('Done arranging');
   expect(dayRows()).toEqual([
     'Tuesday, June 1, 2027, Florence',
     'Wednesday, June 2, 2027, Rome',
@@ -279,12 +280,11 @@ test('days can be moved without dragging, and the move undone', async () => {
 });
 
 test('changing the start date moves the whole trip, and can be undone', async () => {
-  await openTripToArrange();
+  await openRomeAndFlorence();
   await press('Change start date');
   await press('Next month');
   await press('Saturday, July 10, 2027');
   await press('Move trip');
-  await press('Done arranging');
 
   expect(dayRows()).toEqual([
     'Saturday, July 10, 2027, Rome',
@@ -307,8 +307,8 @@ test('a trip with no days yet can still change its start date', async () => {
 });
 
 test('dragging a day by its handle drops it in a new position', async () => {
-  await openTripToArrange();
-  const rows = screen.getAllByTestId('arrange-row');
+  await openRomeAndFlorence();
+  const rows = screen.getAllByTestId('day-card');
   for (const [index, row] of rows.entries()) {
     const layout = { x: 0, y: index * 110, width: 300, height: 100 };
     await fireEvent(row, 'layout', { nativeEvent: { layout } });
@@ -323,7 +323,6 @@ test('dragging a day by its handle drops it in a new position', async () => {
       { state: State.END, translationY: 200 },
     ]);
   });
-  await press('Done arranging');
 
   expect(dayRows()).toEqual([
     'Tuesday, June 1, 2027, Rome',
