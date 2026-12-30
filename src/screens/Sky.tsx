@@ -1,5 +1,5 @@
 import { type ReactNode, useId } from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
 import type { Condition } from '@/forecast/weather';
@@ -29,15 +29,18 @@ export function Sky({ condition, deep = false }: SkyProps) {
   const id = `sky${useId().replace(/\W/g, '')}`;
   const [top, horizon] = SKIES[condition];
   return (
-    <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" aria-hidden>
-      <Defs>
-        <LinearGradient id={id} x1="0" y1="0" x2="0" y2={deep ? '6' : '1'}>
-          <Stop offset="0" stopColor={top} />
-          <Stop offset="1" stopColor={horizon} />
-        </LinearGradient>
-      </Defs>
-      <Rect width="100%" height="100%" fill={`url(#${id})`} />
-    </Svg>
+    // The wrapper ignores the parent's padding; percentage sizes on the drawing itself do not.
+    <View style={StyleSheet.absoluteFill} aria-hidden>
+      <Svg width="100%" height="100%">
+        <Defs>
+          <LinearGradient id={id} x1="0" y1="0" x2="0" y2={deep ? '6' : '1'}>
+            <Stop offset="0" stopColor={top} />
+            <Stop offset="1" stopColor={horizon} />
+          </LinearGradient>
+        </Defs>
+        <Rect width="100%" height="100%" fill={`url(#${id})`} />
+      </Svg>
+    </View>
   );
 }
 
@@ -57,7 +60,7 @@ const ART: Record<Condition, ReactNode> = {
   ),
   cloudy: (
     <>
-      <Cloud x={32} y={20} fill={STORM} />
+      <Cloud x={26} y={20} fill={STORM} />
       <Cloud x={6} y={38} fill={WHITE} />
     </>
   ),
