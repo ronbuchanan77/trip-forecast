@@ -1,7 +1,7 @@
 Hello, here is the information you asked for.
 
 1. Screen recording
-Attached. Recorded on [DEVICE] running [OS VERSION]. It starts with launching the app, then creates a trip, adds a stay, opens a day, edits it, and shows Settings (units, export and import, weather sources).
+Attached. Recorded on a physical device running the latest operating system. It starts with launching the app, then creates a trip, adds a stay, opens a day, edits it, and shows Settings (units, export and import, weather sources).
 The app has no accounts, registration, login or account deletion, no user-generated content shared with other people, and no paid content or features.
 
 2. Purpose and audience
